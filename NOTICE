@@ -13,6 +13,41 @@ Modifications to OpenBeanKit (Sources/OpenBeanKit/):
   - OggOpus.swift: split `opusHead()` concatenation into statements for Swift 6 type-checker compatibility.
   - Session.swift: added `discardFrames` streaming mode in `TransferState` / `startRealtime` for constant-memory live audio bridging; added optional on-connect `0B/8B` auth, `1B/0E` → `1A/0E` fallback with `0xFF`/`0xFE` refusal handling, and single-byte `1A/07` refusal callback (`onRefused`).
 
+Menu bar edition (this fork, https://github.com/mmmelson/beanmic), 2026:
+  - Sources/OpenBeanKit/Link.swift:
+      added `abortConnect()` (ends a pending connection attempt at once), `scan(upTo:until:)` (stops
+        scanning as soon as the wanted device is seen), `clearSightings()` / `sightings()` (what the
+        assist scan saw while a connection was pending), and `refreshSignal()` / `signal()` with the
+        `didReadRSSI` callback (signal strength of the connected device);
+      changed, on macOS only: `didDiscover` merges the several advertisement packets of one device
+        instead of letting a later packet overwrite what an earlier one identified, keeps the
+        strongest RSSI seen in the current scan and ignores unreadable values; delegate callbacks first check that they belong to the current
+        connection, data arriving on a connection that was already dropped is discarded, and a
+        connection that completes after nobody is waiting for it is cancelled.
+    The rest of Sources/OpenBeanKit/ is unchanged from upstream BeanMic.
+  - Sources/BeanMic/ was rewritten: on-demand capture driven by microphone use, recording-ownership
+    rules (Ownership.swift), binding to one user-confirmed recorder (DeviceBinding.swift), adaptive
+    jitter buffer, voice leveller, bundled virtual microphone support, yielding the Bluetooth link to
+    the phone, and a menu-bar-only interface. The hotkey and WeType
+    integrations were removed.
+  - Ideas and approaches were informed by the following projects (no source code was copied):
+      mas-works/BeanMic (https://github.com/mas-works/BeanMic): on-demand capture and the two-way
+        duration / end-time checks before deleting a temporary recording.
+      Liluoq/beanmic (https://github.com/Liluoq/beanmic): discussion of sharing one recorder between
+        microphone use and stand-alone recordings.
+      lewangdev/aipassportmic (https://github.com/lewangdev/aipassportmic, Apache-2.0): driver
+        installation flow.
+      maple-space/open-recording-bean: changing the virtual device's transport type so apps do not
+        label or filter it as "(Virtual)".
+      Jitter measurements reported in forrestchang/beanmic issue #3.
+
+Bundled microphone driver:
+  BeanMic.app contains BeanMicDriver.driver, a modified build of BlackHole
+  (https://github.com/ExistentialAudio/BlackHole, GPL-3.0). It is a separate program that the app talks
+  to only through Core Audio. Its source is not part of this repository: scripts/build-driver.sh fetches
+  a pinned upstream commit, verifies its hash, applies the changes described in driver/NOTICE.md and
+  compiles it. The driver bundle carries the GPL-3.0 licence text and that notice.
+
 Protocol research acknowledgements:
   - imraywang/openbean (https://github.com/imraywang/openbean), including binding-key authentication by verkyyi in PR #3 (https://github.com/imraywang/openbean/pull/3)
   - tacshi/Soundcore (https://github.com/tacshi/Soundcore)

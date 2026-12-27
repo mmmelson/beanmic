@@ -1,93 +1,47 @@
-# BeanMic
+# BeanMic (menu bar edition)
 
-**Use your Anker soundcore Work (D3200 / Feishu AI Recording Bean) as a real-time macOS external microphone — works even in MacBook clamshell mode.**
+**Use an Anker soundcore Work (D3200, including the China-market Feishu "AI Recording Bean") as an ordinary microphone on your Mac** — selectable in Feishu/Lark meetings, dictation tools, browsers, or any other app — while still using the side button for stand-alone recordings.
 
-[中文说明](README.zh-CN.md)
+[中文说明（完整）](README.zh-CN.md)
 
-## Why BeanMic?
+This is a fork of [forrestchang/beanmic](https://github.com/forrestchang/beanmic). The Bluetooth protocol layer (OpenBeanKit) is upstream's; the app itself was rewritten around three ideas:
 
-Apple Silicon and T2 MacBooks physically disconnect the built-in microphone when the lid is closed. Meanwhile, the **soundcore Work (D3200)** wearable clip-on recorder (including the domestic Feishu edition) isn't exposed as a standard macOS audio input device.
+- **A real system microphone.** A bundled audio driver (a modified BlackHole) shows up as "录音豆麦克风". No separate BlackHole install, no "(Virtual)" suffix, no hotkey emulation, no Accessibility permission.
+- **On demand.** The recorder starts capturing when an app opens the microphone and stops when the app closes it; the temporary recording this creates is deleted from the device afterwards.
+- **Your own recordings are never touched.** A recording started with the side button is never stopped or deleted by the Mac. A temporary capture is deleted only when the whole chain of evidence is intact (the Mac sent the start, the recorder was idle before, the recorder announced a new file, the link never dropped, no foreign record event occurred, the Mac sent the stop, and the file on the device matches the session's duration and timestamps). Anything ambiguous is kept.
 
-**BeanMic** is a lightweight native macOS menu bar app that bridges the recorder's encrypted BLE live audio stream (**48 kHz full-band Opus**) directly into **[BlackHole 2ch](https://existential.audio/blackhole/)**, so any macOS voice input method (Chatterfly, Typeless, Wispr Flow, Superwhisper, Apple Dictation, etc.) or app can use it as a regular external microphone.
+It only ever talks to the one recorder you confirmed in the menu (identified by serial number, checked before anything else is sent), and it disconnects on its own when the recorder holds new recordings and no app is using the microphone, so the phone app can sync them, reconnecting as soon as an app wants the microphone again.
 
-## Features
+Everything lives in the menu bar; there is no main window.
 
-- **48 kHz live virtual microphone**: Decrypts and decodes the D3200 BLE live audio stream via Apple AudioToolbox and routes it directly to `BlackHole 2ch`.
-- **Two usage modes**:
-  - **Always-On Mic Mode (Recommended)**: Keep the recorder running continuously and trigger your voice input method with your regular keyboard shortcut (e.g., `fn`). Zero cold-start latency.
-  - **Button → Shortcut Mode**: Optionally bind the recorder's physical button to synthesize `fn`, `⌥ Space`, or `⌃ Space` on macOS (plus optional reverse sync when pressing keyboard `fn`). WeType users can also select Left `⌥` + Left `⌘`.
-- **Built for all-day use**:
-  - Constant O(1) memory streaming (no unbounded frame accumulation).
-  - Auto-recovers when macOS audio routes change (`AVAudioEngineConfigurationChange`) or when Bluetooth reconnects mid-recording.
-  - Protects `BlackHole 2ch` against input-method audio ducking/muting.
-  - Auto-cleans temporary recordings from the device when a session stops.
-  - Native **Launch at Login** support.
-- **Zero cloud, zero external dependencies**: Pure Swift using Apple frameworks (`CoreBluetooth`, `CryptoKit`, `AudioToolbox`, `AVFoundation`, `CoreAudio`). Tested on macOS Apple Silicon with firmware `04.92`.
+## Install
 
-## Prerequisites
-
-- macOS 14+ (Apple Silicon recommended)
-- Xcode / Swift toolchain (`swift build`)
-- [BlackHole 2ch](https://existential.audio/blackhole/) virtual audio driver:
+Requires macOS 14+ and the Command Line Tools (full Xcode is not needed).
 
 ```bash
-brew install blackhole-2ch && sudo killall coreaudiod
+git clone https://github.com/mmmelson/beanmic.git
 ```
-
-## Build & Install
 
 ```bash
-git clone https://github.com/forrestchang/beanmic.git
-cd beanmic
-chmod +x scripts/build-app.sh
-./scripts/build-app.sh
-open ~/Applications/BeanMic.app
+cd beanmic && scripts/build-app.sh --open
 ```
 
-## Setup
+Then: allow Bluetooth, pick your recorder in the menu (once), choose "安装「录音豆麦克风」…" (one admin prompt), leave apps on "system default" (while the recorder is connected, BeanMic makes "录音豆麦克风" the system default input and hands the previous one back when it goes out of range), and run the one-minute "侧键检查…" (side-button check) once. The interface is in Simplified Chinese; see the [Chinese README](README.zh-CN.md) for the full guide, verified-on-hardware status, limitations and troubleshooting.
 
-1. Grant **Bluetooth** permission when macOS prompts on first launch.
-2. In **System Settings → Sound → Input** (or inside your voice input app), select **`BlackHole 2ch`**.
-3. Press the button on your soundcore Work (or click **Start Recording** in the BeanMic menu bar).
-   - **Recommended**: Keep button binding set to **Mic Only** and use your normal keyboard hotkey (`fn`, etc.) in your voice input app for instant zero-latency dictation.
-   - **Optional**: If you want the recorder's button to trigger a macOS shortcut (`fn`, `⌥ Space`, `⌃ Space`), select it in the menu bar and grant **Accessibility** permission.
+## Development
 
-### WeType (微信输入法)
+```bash
+scripts/test.sh
+```
 
-1. In WeType's voice input settings, set **Start Voice Input** (启动语音输入) to **Left Option + Left Command** and select `BlackHole 2ch`. Enable global shortcuts if you want to start dictation while another input method is selected.
-2. In BeanMic's **Button Binding** menu, choose **左 ⌥ + 左 ⌘（微信输入法）** and grant BeanMic Accessibility permission.
-3. With the recorder connected and idle, focus a text field. Press the button once to start dictation and again to finish. WeType inserts the text. BeanMic never presses Return. The menu bar's start and stop controls work the same way.
+```bash
+scripts/test-driver.sh
+```
 
-This mode disables keyboard `fn` sync. Reconnecting to an ongoing recording does not start a new dictation. On macOS 14.2 and later, BeanMic checks WeType's microphone activity to avoid toggling dictation twice. If the status is unavailable, use the recorder for both presses.
-
-## Firmware Requiring Binding-Key Auth (e.g. Feishu Edition `05.00`)
-
-Newer auth-gated firmware (such as Feishu edition `05.00`) returns `0xFF` to `1A/07` (live stream) and `1B/0E` (file list) unless the host authenticates with `0B/8B` on each connection.
-
-- **Unchanged legacy path**: If no credentials file is present, BeanMic sends no auth frames and behaves exactly as before on `04.82` / `04.92`.
-- **External credentials only**: BeanMic intentionally does **not** perform bind/unbind (`0B/87`). You must obtain `d3200-auth.json` externally (for example, using the CLI in [imraywang/openbean#3](https://github.com/imraywang/openbean/pull/3)) and store it with `chmod 600`.
-- **Search order** (first existing file wins):
-  1. `$BEANMIC_AUTH_FILE` (if set)
-  2. `~/.local/share/beanmic/d3200-auth.json`
-  3. `~/Library/Application Support/openbean/d3200-auth.json`
-- **Format**:
-  ```json
-  {"accountId": "<account-id>", "bindingKeyHex": "<64-hex-chars>"}
-  ```
-  (An optional `"email"` field triggers `0B/03` before `0B/8B` when present.)
-- **Unbinding risks**: Only an unbound recorder accepts a new bind. Unbinding in the official soundcore / Feishu app can **erase existing recordings on the device**, and binding the recorder back to the official app later invalidates the Mac-side key.
-
-## Known Limitations
-
-- The D3200 only streams live audio while recording; when stopped, `BlackHole 2ch` outputs silence.
-- Physical button press-to-stream has ~0.5–1 s hardware startup latency (why Always-On Mic Mode is recommended when working at your desk).
-- Avoid updating official recorder firmware prematurely — newer firmware may alter BLE handshake/auth frames.
-
-## Acknowledgements
-
-- Built on top of **OpenBeanKit** from [imraywang/openbean](https://github.com/imraywang/openbean) (Apache-2.0), with `0B/8B` binding-key authentication adapted from [@verkyyi](https://github.com/verkyyi)'s contribution in [imraywang/openbean#3](https://github.com/imraywang/openbean/pull/3).
-- BLE protocol reverse-engineering community notes from [tacshi/Soundcore](https://github.com/tacshi/Soundcore).
+`scripts/test.sh` wraps `swift test` so Swift Testing is found on machines with only the Command Line Tools.
 
 ## License
 
-[Apache License 2.0](LICENSE) — see [NOTICE](NOTICE) for third-party attributions and disclaimers.
+The app is [Apache-2.0](LICENSE); see [NOTICE](NOTICE). The bundled microphone driver is a modified BlackHole, distributed under GPL-3.0 as a separate program; see [driver/NOTICE.md](driver/NOTICE.md).
+
+Not affiliated with Anker Innovations or Feishu/Lark.

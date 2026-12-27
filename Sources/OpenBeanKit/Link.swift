@@ -161,17 +161,27 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
             + (ad[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? [])
             + Array((ad[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] ?? [:]).keys)
         let match = services.contains { $0 == UUIDs.service || $0.uuidString.uppercased().contains("F5DA") }
-        let mfr = (ad[CBAdvertisementDataManufacturerDataKey] as? Data).map { Array($0) } ?? []
-        let name = (ad[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
-        guard match || !name.isEmpty else { return }
+        var mfr = (ad[CBAdvertisementDataManufacturerDataKey] as? Data).map { Array($0) } ?? []
+        var name = (ad[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
+        // 同一台设备的广播分好几种包（有的带服务和厂商数据，有的只带名字），系统可能分几次报上来。
+        // 合并着记：后到的包不能把先到的包认出来的东西冲掉，不然一台录音豆会时而「像」时而「不像」、地址时有时无
+        let old = found[p.identifier]
+        guard match || !name.isEmpty || old != nil else { return }
+        let anyMatch = match || (old?.serviceMatch ?? false)
+        if mfr.isEmpty { mfr = old?.manufacturer ?? [] }
+        if name.isEmpty { name = old?.name ?? "" }
         var mac: String?
         var bound: Bool?
-        if match, mfr.count >= 7 {
+        if anyMatch, mfr.count >= 7 {
             mac = mfr[0..<6].map { String(format: "%02X", $0) }.joined(separator: ":")
             bound = (mfr[6] & 0x80) != 0
         }
-        found[p.identifier] = Discovered(peripheral: p, name: name, rssi: rssi.intValue, mac: mac,
-                                         bound: bound, serviceMatch: match, manufacturer: mfr)
+        // 信号强度读不到时系统给 127：不拿它盖掉读到过的。读到的取这一轮里最强的一次：
+        // 同一台设备的单个广播包读数受反射影响，前后能差出四五十 dB（2026-12-26 实测 −35 … −85），最强的那次最接近真实距离
+        let oldStrength = old.map(\.rssi).flatMap { $0 < 0 ? $0 : nil }
+        let strength = rssi.intValue < 0 ? max(rssi.intValue, oldStrength ?? Int.min) : (old?.rssi ?? rssi.intValue)
+        found[p.identifier] = Discovered(peripheral: p, name: name, rssi: strength, mac: mac ?? old?.mac,
+                                         bound: bound ?? old?.bound, serviceMatch: anyMatch, manufacturer: mfr)
     }
 
     /// 之前连过的设备，直接用系统记住的 identifier 取回来。
@@ -244,18 +254,38 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
         c.resume(with: r)
     }
 
+    /// 这个回调是不是「现在这条连接」的。之前叫停的连接、核对后放掉的另一台设备，
+    /// 它们迟到的回调不能算到现在这条头上
+    private func isCurrent(_ p: CBPeripheral) -> Bool {
+        #if os(iOS)
+        return true // iOS 有系统恢复交还设备的流程（那时还没有「现在这条」），保持原样
+        #else
+        return p.identifier == peripheral?.identifier
+        #endif
+    }
+
     public func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        #if !os(iOS)
+        // 连上的不是现在要连的那一台，或者已经没人在等这次连接（叫停、超时之后系统才连上）：放掉，别让它挂着
+        guard isCurrent(p), connecting != nil else {
+            log("连上了一条已经不要的连接，放掉")
+            c.cancelPeripheralConnection(p)
+            return
+        }
+        #endif
         log("GATT 已连接，发现服务…")
         stopAssistScan()
         p.discoverServices(nil)
     }
 
     public func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        guard isCurrent(p) else { return }
         finishConnect(.failure(error ?? LinkError.disconnected))
     }
 
     public func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         log("断开：\(error?.localizedDescription ?? "正常")")
+        guard isCurrent(p) else { return }
         finishConnect(.failure(LinkError.disconnected))
         if p.identifier == peripheral?.identifier, established {
             established = false
@@ -267,6 +297,7 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     }
 
     public func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        guard isCurrent(p) else { return }
         let services = p.services ?? []
         log("服务：" + services.map(\.uuid.uuidString).joined(separator: ", "))
         // D3200 服务排前面
@@ -277,6 +308,7 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     }
 
     public func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        guard isCurrent(p) else { return }
         for ch in s.characteristics ?? [] {
             if verbose { log("  \(s.uuid) / \(ch.uuid) props=\(ch.properties.rawValue)") }
             if ch.uuid == UUIDs.write, writeChar == nil { writeChar = ch }
@@ -287,6 +319,7 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     }
 
     public func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor ch: CBCharacteristic, error: Error?) {
+        guard isCurrent(p) else { return }
         if let error { finishConnect(.failure(error)); return }
         guard ch.uuid == UUIDs.notify, ch.isNotifying else { return }
         if writeChar == nil { finishConnect(.failure(LinkError.missing("写特征 …7777…"))); return }
@@ -297,6 +330,10 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     // MARK: 收发
 
     public func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
+        #if !os(iOS)
+        // 已经放掉的连接（握手没过、核对后不是要连的那一台）在真正断开之前还会来几帧：不收
+        guard established, isCurrent(p) else { return }
+        #endif
         guard ch.uuid == UUIDs.notify, let v = ch.value else { return }
         rxBytes += v.count
         for pkt in assembler.feed(Array(v)) {
@@ -443,6 +480,71 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
 
     public func disconnect() {
         q.sync { if let p = peripheral { central.cancelPeripheralConnection(p) } }
+    }
+
+    // MARK: BeanMic 菜单栏版加的
+    //
+    // 上面原有的方法改了两处，都只在 macOS 上生效（iOS 的系统恢复流程保持原样）：
+    //   · `didDiscover`：同一台设备的几种广播包合并着记；信号强度取这一轮里最强的一次，读不到的不覆盖读到过的。
+    //   · 各个回调先核对是不是「现在这条连接」的（`isCurrent`）；已经放掉的连接上迟到的数据不收；
+    //     没人在等的连接连上了就放掉。
+    // 其余都是下面新增的方法。
+
+    /// 叫停挂着的 connect，让它的调用方马上收到 `LinkError.disconnected`；没有在连就什么都不做。
+    /// macOS 上取消一条还没连上的连接，系统不回调 `didDisconnectPeripheral`，不叫停的话调用方要一直等到超时。
+    /// （iOS 的 `cancelConnect` 不看有没有在连，会把已经建立好的连接也断掉，所以另写一个）
+    public func abortConnect() {
+        q.sync {
+            guard connecting != nil else { return }
+            if let p = peripheral { central.cancelPeripheralConnection(p) }
+            finishConnect(.failure(LinkError.disconnected))
+        }
+    }
+
+    /// 扫描最多 `seconds` 秒；一看到满足 `until` 的设备就提前结束（要找的那台出现了，不必扫满）。
+    /// 返回和 `scan(seconds:)` 一样：像录音豆的设备，信号从强到弱
+    public func scan(upTo seconds: Double, until: (Discovered) -> Bool) async -> [Discovered] {
+        q.sync { found = [:]; central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]) }
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end, !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            if q.sync(execute: { found.values.contains(where: until) }) { break }
+        }
+        return q.sync {
+            central.stopScan()
+            return found.values.filter { $0.serviceMatch || $0.name.lowercased().contains("soundcore") }
+                .sorted { $0.rssi > $1.rssi }
+        }
+    }
+
+    /// 清掉记着的扫描结果。之后 `sightings()` 只会有从这一刻起看到的设备
+    public func clearSightings() {
+        q.sync { found = [:] }
+    }
+
+    /// 最近看到的设备：包括连接挂着时辅助扫描看到的（那期间没有别的办法知道周围有什么）
+    public func sightings() -> [Discovered] {
+        q.sync { Array(found.values) }
+    }
+
+    private var lastSignal: (rssi: Int, at: Date)?
+
+    /// 请系统读一次已连接设备的信号强度；结果稍后用 `signal()` 取。没连着就什么都不做
+    public func refreshSignal() {
+        q.async {
+            guard self.established, let p = self.peripheral, p.state == .connected else { return }
+            p.readRSSI()
+        }
+    }
+
+    public func peripheral(_ p: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        guard error == nil, p.identifier == peripheral?.identifier else { return }
+        lastSignal = (RSSI.intValue, Date())
+    }
+
+    /// 最近一次读到的信号强度（dBm）和读到的时刻；没读到过是 nil
+    public func signal() -> (rssi: Int, at: Date)? {
+        q.sync { lastSignal }
     }
 
     private func log(_ s: String) {
