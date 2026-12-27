@@ -1,22 +1,86 @@
-# BeanMic (menu bar edition)
+<p align="center">
+  <img src="docs/images/hero.png" width="320" alt="安克 AI 录音豆 soundcore Work，吸在充电盒上">
+</p>
 
-**Use an Anker soundcore Work (D3200, including the China-market Feishu "AI Recording Bean") as an ordinary microphone on your Mac** — selectable in Feishu/Lark meetings, dictation tools, browsers, or any other app — while still using the side button for stand-alone recordings.
+<h1 align="center">BeanMic</h1>
 
-[中文说明（完整）](README.zh-CN.md)
+<p align="center">
+  <b>把别在衣领上的安克 AI 录音豆，变成 Mac 的麦克风。</b><br>
+  开会、听写随手就用；想线下录音，照旧按侧键。
+</p>
 
-This is a fork of [forrestchang/beanmic](https://github.com/forrestchang/beanmic). The Bluetooth protocol layer (OpenBeanKit) is upstream's; the app itself was rewritten around three ideas:
+<p align="center">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white">
+  <img alt="Swift 5.10" src="https://img.shields.io/badge/Swift-5.10-F05138?logo=swift&logoColor=white">
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+</p>
 
-- **A real system microphone.** A bundled audio driver (a modified BlackHole) shows up as "录音豆麦克风". No separate BlackHole install, no "(Virtual)" suffix, no hotkey emulation, no Accessibility permission.
-- **On demand.** The recorder starts capturing when an app opens the microphone and stops when the app closes it; the temporary recording this creates is deleted from the device afterwards.
-- **Your own recordings are never touched.** A recording started with the side button is never stopped or deleted by the Mac. A temporary capture is deleted only when the whole chain of evidence is intact (the Mac sent the start, the recorder was idle before, the recorder announced a new file, the link never dropped, no foreign record event occurred, the Mac sent the stop, and the file on the device matches the session's duration and timestamps). Anything ambiguous is kept.
+<p align="center">
+  <a href="#三步用起来">三步用起来</a> ·
+  <a href="#它怎么做到的">它怎么做到的</a> ·
+  <a href="docs/guide.zh-CN.md">完整使用说明</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-It only ever talks to the one recorder you confirmed in the menu (identified by serial number, checked before anything else is sent), and it disconnects on its own when the recorder holds new recordings and no app is using the microphone, so the phone app can sync them, reconnecting as soon as an app wants the microphone again.
+---
 
-Everything lives in the menu bar; there is no main window.
+录音豆（soundcore Work，国行叫飞书 AI 录音豆）本来是一支录音笔：别在衣领上，按一下侧键开始录，录完由手机上的飞书同步、转写。它离你的嘴最近，收音比笔记本自带的麦克风干净得多——可惜 Mac 不认它。
 
-## Install
+**BeanMic 让 Mac 认它。** 装好之后，系统里多了一只叫「录音豆麦克风」的设备。飞书会议、Zoom、Typeless 之类的听写工具、浏览器……任何能选麦克风的应用都能用。平时它只是菜单栏里的一个小图标，你几乎感觉不到它在。
 
-Requires macOS 14+ and the Command Line Tools (full Xcode is not needed).
+## 亮点
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎙️ 一只真正的系统麦克风
+
+自带音频驱动，不用另装 BlackHole，也不绑定任何一款应用。不模拟快捷键，不要辅助功能权限。录音豆连上时自动设为系统默认麦克风，各个应用选「跟随系统」就行。
+
+</td>
+<td width="50%" valign="top">
+
+### ⚡️ 用时才录，用完就删
+
+应用打开麦克风，录音豆开始收音；应用关掉麦克风，收音停止，这段临时录音核对无误后从录音豆上删掉。手机飞书里不会多出一堆听写碎片。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔴 你的录音，它不碰
+
+按侧键录的线下录音，Mac 永远不停、不删。这时有应用要用麦克风，Mac 只在旁边听着。规则只有一条：**说不清是谁的，就当作是你的。**
+
+</td>
+<td width="50%" valign="top">
+
+### 🍃 克制到只剩一个图标
+
+没有主窗口，没有设置页。只连你认领的那一颗；录音豆上有新录音时主动让出蓝牙，让手机同步；录音豆不在身边，麦克风自动收起，系统换回原来的麦克风。
+
+</td>
+</tr>
+</table>
+
+## 一天里的样子
+
+<img src="docs/images/wear.jpg" width="340" align="right" alt="录音豆别在衬衫前襟上">
+
+- **09:30 打开飞书会议。** 录音豆开始收音，会议里用的就是它。菜单栏图标变成实心麦克风。
+- **10:15 会议结束。** 收音停止，Mac 核对文件后删掉这段临时录音。图标回到空心。
+- **11:00 下楼和客户聊，按下侧键。** BeanMic 认出这是你的录音，一个字节也不碰。图标变成录音标。
+- **11:40 聊完，再按侧键停下。** 录音豆上有了新录音、Mac 这边又没人用麦克风：BeanMic 主动断开蓝牙，让手机上的飞书把它同步走。
+- **14:00 打开听写工具写邮件。** 让给手机最多 30 分钟，这时它早已连回 Mac，打开就能用。
+- **18:30 带着录音豆下班。** Mac 够不着它了，「录音豆麦克风」从系统里收起，默认麦克风换回你原来用的那个。
+
+<br clear="right">
+
+## 三步用起来
+
+需要 macOS 14 及以上和 Command Line Tools（`xcode-select --install`），不需要完整的 Xcode。
 
 ```bash
 git clone https://github.com/mmmelson/beanmic.git
@@ -26,9 +90,80 @@ git clone https://github.com/mmmelson/beanmic.git
 cd beanmic && scripts/build-app.sh --open
 ```
 
-Then: allow Bluetooth, pick your recorder in the menu (once), choose "安装「录音豆麦克风」…" (one admin prompt), leave apps on "system default" (while the recorder is connected, BeanMic makes "录音豆麦克风" the system default input and hands the previous one back when it goes out of range), and run the one-minute "侧键检查…" (side-button check) once. The interface is in Simplified Chinese; see the [Chinese README](README.zh-CN.md) for the full guide, verified-on-hardware status, limitations and troubleshooting.
+1. **允许蓝牙**，然后点菜单栏的麦克风图标，在列表里**点你的那一颗录音豆**。只需要点这一次，之后附近别的录音豆它不连、不读、不碰。
+2. 菜单里点 **「安装『录音豆麦克风』…」**，输入一次电脑密码。
+3. 应用里的麦克风选 **「跟随系统」**（飞书会议和多数听写工具默认就是）。完事。
 
-## Development
+建议再花一分钟做一次菜单里的 **「侧键检查…」**：它会带你实际按一次侧键，弄清你这颗录音豆的固件在 Mac 收音时按侧键会怎样。
+
+## 它怎么做到的
+
+录音豆没有「只传声音、不存文件」的模式：Mac 想拿到声音，就得让它真的录一个文件，用完再停掉、删掉。所以整件事里最要紧的，是分清哪段录音是 Mac 临时开的、哪段是你的。
+
+```mermaid
+sequenceDiagram
+    participant App as 飞书会议 / 听写工具
+    participant Mac as BeanMic
+    participant Bean as 录音豆
+    App->>Mac: 打开「录音豆麦克风」
+    Mac->>Bean: 开始录音
+    Bean-->>Mac: 新文件号 + 实时声音
+    Mac-->>App: 缓冲、平衡音量后送进虚拟麦克风
+    App->>Mac: 关掉麦克风
+    Mac->>Bean: 结束录音
+    Mac->>Bean: 核对文件，确认是这一段才删
+    Note over Bean: 你按侧键录的，Mac 永远不停、不删
+```
+
+Mac 只在整条证据链都在时才删：开始前录音豆空着、是 Mac 发的开始和结束、录音豆为这次新建了文件、期间蓝牙没断、没有别的录音动静，而且设备上那个文件的时长和起止时间都对得上。缺任何一环，录音就留在录音豆上——代价只是手机里多一条可以手动删掉的录音。
+
+## 常见问题
+
+<details>
+<summary><b>会不会删掉我自己的录音？</b></summary>
+
+不会。侧键录的录音 Mac 永远不停、不删；Mac 自己开的临时收音，证据链不完整也一律保留。收音过程中蓝牙断了、应用被强制退出、电脑突然断电，连回之后都按同样的规则处理：看得出是谁的就照办，看不出来的显示「需处理」，由你决定。
+
+</details>
+
+<details>
+<summary><b>一直连着会不会很耗电？</b></summary>
+
+连着待命时耗电很少：实测连着不用两个多小时，电量读数（一档 10%）没有变化。真正耗电的是收音——Mac 把它当麦克风用的时候，它就在录音。
+
+</details>
+
+<details>
+<summary><b>一定要用 Typeless 或者飞书吗？</b></summary>
+
+不用。它就是一只普通的系统麦克风，Zoom、Teams、微信、浏览器里的网页会议、任何听写工具都能选它。
+
+</details>
+
+<details>
+<summary><b>手机上的飞书还能同步录音吗？</b></summary>
+
+能。录音豆同一时间只和一台设备保持连接，所以录音豆上有新录音、Mac 这边又没人用麦克风时，BeanMic 会主动断开，让手机同步；有应用要用麦克风时再自动连回。录音豆上有新录音时，菜单里也会出现「让给手机同步」，可以手动点。
+
+</details>
+
+<details>
+<summary><b>延迟大吗？</b></summary>
+
+说话到传进应用大约 0.3–0.5 秒，开会没问题，抢话会觉得慢半拍。应用刚打开麦克风时要等约 1.5 秒才有声音；常用「按住快捷键说一句」式听写的话，可以在菜单里打开「用完后保持待命」。
+
+</details>
+
+<details>
+<summary><b>支持哪些录音豆和固件？</b></summary>
+
+在国行飞书版、固件 `04.92` 上实测过。部分固件（如飞书版 `05.00`）需要绑定密钥认证，做法见[完整说明](docs/guide.zh-CN.md#需要绑定密钥的固件)。蓝牙协议是社区逆向出来的，不是官方接口，固件一升级就可能失效，所以不建议升级录音豆的固件。
+
+</details>
+
+更多细节——菜单栏图标的含义、侧键检查、「需处理」的录音、实测记录、已知限制和排查方法——都在[完整使用说明](docs/guide.zh-CN.md)里。
+
+## 开发
 
 ```bash
 scripts/test.sh
@@ -38,10 +173,12 @@ scripts/test.sh
 scripts/test-driver.sh
 ```
 
-`scripts/test.sh` wraps `swift test` so Swift Testing is found on machines with only the Command Line Tools.
+代码结构和协议库的改动见[完整说明的「开发」一节](docs/guide.zh-CN.md#开发)。
 
-## License
+## 致谢与声明
 
-The app is [Apache-2.0](LICENSE); see [NOTICE](NOTICE). The bundled microphone driver is a modified BlackHole, distributed under GPL-3.0 as a separate program; see [driver/NOTICE.md](driver/NOTICE.md).
+BeanMic 起步于 [forrestchang/beanmic](https://github.com/forrestchang/beanmic)：蓝牙协议库 OpenBeanKit 沿用自它，原出处是社区项目 [imraywang/openbean](https://github.com/imraywang/openbean)；菜单栏应用、按需收音、录音归属和虚拟麦克风部分是重写的。虚拟麦克风驱动基于 [BlackHole](https://github.com/ExistentialAudio/BlackHole) 修改。思路上还参考了 [mas-works/BeanMic](https://github.com/mas-works/BeanMic)、[Liluoq/beanmic](https://github.com/Liluoq/beanmic)、[lewangdev/aipassportmic](https://github.com/lewangdev/aipassportmic) 和 [tacshi/Soundcore](https://github.com/tacshi/Soundcore)。逐项说明见 [NOTICE](NOTICE)。
 
-Not affiliated with Anker Innovations or Feishu/Lark.
+应用按 [Apache License 2.0](LICENSE) 授权。内置的麦克风驱动是 BlackHole 的修改版，按 GPL-3.0 作为独立程序分发，见 [driver/NOTICE.md](driver/NOTICE.md)。
+
+本项目与安克创新、飞书没有关联，也没有得到它们的认可。页面上的产品图片来自 [soundcore 官网](https://www.soundcore.com/products/d3200-soundcore-work-ai-voice-recorder)，版权归 Anker Innovations 所有，只用来说明本软件适用的硬件，不在 Apache-2.0 授权范围内。

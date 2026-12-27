@@ -1,0 +1,58 @@
+<p align="center">
+  <img src="docs/images/hero.png" width="280" alt="Anker soundcore Work AI voice recorder on its charging case">
+</p>
+
+<h1 align="center">BeanMic</h1>
+
+<p align="center">
+  <b>Turn the Anker soundcore Work clip-on recorder into a Mac microphone.</b><br>
+  Use it in meetings and dictation; keep using the side button for stand-alone recordings.
+</p>
+
+<p align="center">
+  <a href="README.md">中文</a> ·
+  <a href="docs/guide.zh-CN.md">Full guide (Chinese)</a>
+</p>
+
+---
+
+BeanMic is a menu bar app for the Anker soundcore Work (D3200), including the China-market Feishu "AI Recording Bean". It adds a microphone called "录音豆麦克风" to macOS, selectable in Feishu/Lark meetings, Zoom, dictation tools, browsers or any other app.
+
+- **A real system microphone.** A bundled audio driver (a modified BlackHole) shows up as an ordinary input device. No separate BlackHole install, no "(Virtual)" suffix, no hotkey emulation, no Accessibility permission. While the recorder is connected it becomes the system default input; the previous default is handed back when the recorder goes out of range.
+- **On demand.** The recorder starts capturing when an app opens the microphone and stops when the app closes it; the temporary recording this creates is deleted from the device afterwards.
+- **Your own recordings are never touched.** A recording started with the side button is never stopped or deleted by the Mac. A temporary capture is deleted only when the whole chain of evidence is intact (the Mac sent the start, the recorder was idle before, the recorder announced a new file, the link never dropped, no foreign record event occurred, the Mac sent the stop, and the file on the device matches the session's duration and timestamps). Anything ambiguous is kept.
+- **Quiet.** It only talks to the one recorder you confirmed in the menu (identified by serial number, checked before anything else is sent). It steps aside so the phone app can sync new recordings, and reconnects as soon as an app wants the microphone again. There is no main window.
+
+## Install
+
+Requires macOS 14+ and the Command Line Tools (full Xcode is not needed).
+
+```bash
+git clone https://github.com/mmmelson/beanmic.git
+```
+
+```bash
+cd beanmic && scripts/build-app.sh --open
+```
+
+Then allow Bluetooth, pick your recorder in the menu (once), choose "安装「录音豆麦克风」…" (one admin prompt), and leave apps on "system default". Running the one-minute "侧键检查…" (side-button check) once is recommended. The interface is in Simplified Chinese; the [full guide](docs/guide.zh-CN.md) covers hardware-verified status, limitations and troubleshooting.
+
+## Development
+
+```bash
+scripts/test.sh
+```
+
+```bash
+scripts/test-driver.sh
+```
+
+`scripts/test.sh` wraps `swift test` so Swift Testing is found on machines with only the Command Line Tools.
+
+## Credits and license
+
+BeanMic started from [forrestchang/beanmic](https://github.com/forrestchang/beanmic). Its Bluetooth protocol library, OpenBeanKit, comes from the community project [imraywang/openbean](https://github.com/imraywang/openbean) (reverse-engineered, not an official API); the app itself was rewritten. See [NOTICE](NOTICE) for details.
+
+The app is [Apache-2.0](LICENSE). The bundled microphone driver is a modified BlackHole, distributed under GPL-3.0 as a separate program; see [driver/NOTICE.md](driver/NOTICE.md).
+
+Not affiliated with or endorsed by Anker Innovations or Feishu/Lark. The product images are from [soundcore.com](https://www.soundcore.com/products/d3200-soundcore-work-ai-voice-recorder), © Anker Innovations, used only to identify the supported hardware, and are not covered by the Apache-2.0 licence.

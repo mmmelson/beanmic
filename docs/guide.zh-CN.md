@@ -1,10 +1,10 @@
-# BeanMic（菜单栏版）
+# BeanMic 使用说明
+
+[← 返回首页](../README.md) · [English](../README.en.md)
 
 **把安克 AI 录音豆（soundcore Work / D3200，含国行飞书版）变成 Mac 上一只普通的麦克风。** 飞书会议、听写工具、浏览器——任何应用都能在麦克风列表里选它；平时照常按侧键做线下录音，两边互不耽误。
 
-[English](README.md)
-
-本仓库是 [forrestchang/beanmic](https://github.com/forrestchang/beanmic) 的分支。蓝牙协议部分沿用上游的 OpenBeanKit，应用本身重写了：只有一个菜单栏图标，自带虚拟麦克风驱动，只连你认领的那一颗录音豆，并且围绕「不误删你按侧键录的录音」重新设计了录音归属逻辑。和上游的具体差别见[文末](#和上游的差别)。
+BeanMic 起步于 [forrestchang/beanmic](https://github.com/forrestchang/beanmic)（下文称「上游」）。蓝牙协议部分沿用上游的 OpenBeanKit（来自社区项目 [imraywang/openbean](https://github.com/imraywang/openbean)，是逆向得到的，不是官方接口），应用本身重写了：只有一个菜单栏图标，自带虚拟麦克风驱动，只连你认领的那一颗录音豆，并且围绕「不误删你按侧键录的录音」重新设计了录音归属逻辑。和上游的具体差别见[文末](#和上游的差别)。
 
 ## 它做什么
 
@@ -177,7 +177,7 @@ Mac 先自己看证据（设备上的文件列表）：看得出不是它那一�
 
 ## 和上游的差别
 
-| | 上游 forrestchang/beanmic | 这个分支 |
+| | 上游 forrestchang/beanmic | BeanMic |
 |---|---|---|
 | 虚拟麦克风 | 需要另装 BlackHole 2ch；部分应用会把它标成「(Virtual)」甚至过滤掉 | 自带驱动（BlackHole 的修改版），在应用里就是一只普通麦克风 |
 | 什么时候收音 | 手动开关，或绑定快捷键 / 录音豆按键 | 应用打开麦克风时自动开始，关掉时自动结束 |
@@ -225,7 +225,7 @@ scripts/test-driver.sh
 
 ## 致谢
 
-- [forrestchang/beanmic](https://github.com/forrestchang/beanmic)：本项目的上游。
+- [forrestchang/beanmic](https://github.com/forrestchang/beanmic)：本项目的起点。
 - [imraywang/openbean](https://github.com/imraywang/openbean)：`OpenBeanKit` 和真机验证过的协议记录；绑定密钥认证来自 [@verkyyi](https://github.com/verkyyi) 的贡献。
 - [mas-works/BeanMic](https://github.com/mas-works/BeanMic)：按需收音和删除前双向核对的思路。
 - [Liluoq/beanmic](https://github.com/Liluoq/beanmic)：对「一豆两用」问题的讨论。
@@ -235,6 +235,6 @@ scripts/test-driver.sh
 
 ## 许可
 
-应用是 [Apache License 2.0](LICENSE)，详见 [NOTICE](NOTICE)。内置的麦克风驱动是 BlackHole 的修改版，按 GPL-3.0 分发，是一个独立的程序，说明见 [driver/NOTICE.md](driver/NOTICE.md)。
+应用是 [Apache License 2.0](../LICENSE)，详见 [NOTICE](../NOTICE)。内置的麦克风驱动是 BlackHole 的修改版，按 GPL-3.0 分发，是一个独立的程序，说明见 [driver/NOTICE.md](../driver/NOTICE.md)。
 
-本项目与安克创新、飞书没有关联。
+本项目与安克创新、飞书没有关联。`docs/images/` 里的产品图片来自 soundcore 官网，版权归 Anker Innovations 所有，只用来说明本软件适用的硬件，不在 Apache-2.0 授权范围内。

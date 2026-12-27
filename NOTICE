@@ -13,7 +13,8 @@ Modifications to OpenBeanKit (Sources/OpenBeanKit/):
   - OggOpus.swift: split `opusHead()` concatenation into statements for Swift 6 type-checker compatibility.
   - Session.swift: added `discardFrames` streaming mode in `TransferState` / `startRealtime` for constant-memory live audio bridging; added optional on-connect `0B/8B` auth, `1B/0E` → `1A/0E` fallback with `0xFF`/`0xFE` refusal handling, and single-byte `1A/07` refusal callback (`onRefused`).
 
-Menu bar edition (this fork, https://github.com/mmmelson/beanmic), 2026:
+BeanMic menu bar edition (https://github.com/mmmelson/beanmic), 2026:
+  An independent project derived from forrestchang/beanmic (https://github.com/forrestchang/beanmic).
   - Sources/OpenBeanKit/Link.swift:
       added `abortConnect()` (ends a pending connection attempt at once), `scan(upTo:until:)` (stops
         scanning as soon as the wanted device is seen), `clearSightings()` / `sightings()` (what the
@@ -56,3 +57,8 @@ Disclaimer:
 This project is not affiliated with, endorsed by, or sponsored by Anker Innovations or Feishu/Lark.
 "soundcore", "Anker", and "BlackHole" are trademarks of their respective owners and are used here
 only to identify the hardware and virtual audio driver this software works with.
+
+Product images:
+  The images in docs/images/ are derived from product photos on soundcore.com and are copyright
+  Anker Innovations. They are used only to identify the hardware this software works with and are
+  not covered by the Apache License.
