@@ -1071,6 +1071,12 @@ MainActor.assumeIsolated {
         BeanHeaderView.renderSheet(to: URL(fileURLWithPath: path))
         exit(0)
     }
+    if let index = CommandLine.arguments.firstIndex(of: "--render-app-icon"),
+       let path = CommandLine.arguments.dropFirst(index + 1).first {
+        // 打包用：把应用图标的各种尺寸渲染进一个 .iconset 目录就退出（`scripts/build-app.sh` 每次构建都会调）
+        _ = NSApplication.shared
+        exit(AppIcon.writeIconset(to: URL(fileURLWithPath: path)) ? 0 : 1)
+    }
     if let index = CommandLine.arguments.firstIndex(of: "--render-icons"),
        let path = CommandLine.arguments.dropFirst(index + 1).first {
         // 开发用：把菜单栏图标的各种状态在深浅两种菜单栏上各画一遍（1 倍和 2 倍），存成一张图就退出

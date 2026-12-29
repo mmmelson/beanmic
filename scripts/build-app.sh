@@ -16,7 +16,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUNDLE_ID="${BEANMIC_BUNDLE_ID:-io.github.mmmelson.BeanMic}"
-VERSION="2.0.1"
+VERSION="2.0.2"
 INSTALL_DIR="${BEANMIC_INSTALL_DIR:-$HOME/Applications}"
 APP="$INSTALL_DIR/BeanMic.app"
 STAGE="$ROOT/.build/app"
@@ -51,15 +51,16 @@ echo "==> 准备麦克风驱动…"
 "$ROOT/scripts/build-driver.sh" "$STAGE/driver" >/dev/null
 
 echo "==> 生成图标…"
+# 应用图标是打包时现场渲染的：菜单里那颗立体的录音豆，放在浅色的圆角方块上（见 Sources/BeanMic/AppIcon.swift）
 ICON_DIR="$ROOT/.build/icon"
 ICNS="$ICON_DIR/BeanMic.icns"
-if [ ! -f "$ICNS" ] || [ "$ROOT/scripts/make-icon.swift" -nt "$ICNS" ]; then
-  mkdir -p "$ICON_DIR"
-  rm -rf "$ICON_DIR/BeanMic.iconset"
-  xcrun swiftc -O "$ROOT/scripts/make-icon.swift" -o "$ICON_DIR/make-icon" 2>/dev/null
-  "$ICON_DIR/make-icon" "$ICON_DIR/BeanMic.iconset"
-  iconutil -c icns "$ICON_DIR/BeanMic.iconset" -o "$ICNS"
+rm -rf "$ICON_DIR"
+mkdir -p "$ICON_DIR"
+if ! "$ROOT/.build/release/BeanMic" --render-app-icon "$ICON_DIR/BeanMic.iconset"; then
+  echo "    图标渲染失败（需要能用 Metal 的显卡）" >&2
+  exit 1
 fi
+iconutil -c icns "$ICON_DIR/BeanMic.iconset" -o "$ICNS"
 
 echo "==> 组装应用包…"
 rm -rf "$STAGED_APP"

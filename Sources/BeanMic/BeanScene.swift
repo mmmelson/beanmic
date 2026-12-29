@@ -54,6 +54,9 @@ final class BeanScene {
     private let model = SCNNode()
     /// 录音豆
     private let bean = SCNNode()
+    /// 充电盒那一套（盒身、盒面、标志）和它们的上一级：做应用图标时把盒子藏起来，只留录音豆
+    private var shell: [SCNNode] = []
+    private let assembly = SCNNode()
     private let caseMaterial = SCNMaterial()
     private let dockMaterial = SCNMaterial()
     private let bodyMaterial = SCNMaterial()
@@ -421,7 +424,6 @@ final class BeanScene {
             material.metalness.contents = 0.0
             material.shaderModifiers = [.surface: Self.ghostShader]
         }
-        let assembly = SCNNode()
         assembly.position = SCNVector3(0, -Self.lift, 0)
         model.addChildNode(assembly)
 
@@ -429,18 +431,19 @@ final class BeanScene {
         caseMaterial.roughness.contents = 0.56
         dockMaterial.roughness.contents = 0.64
         // 盒身的正面只在低台那里露出来，颜色深一些；侧面和背面和盒面一个颜色
-        assembly.addChildNode(Self.slab(Self.caseOutline(), back: -Self.caseDepth / 2, front: Self.dockTop,
-                                        backRadius: 0.13, frontRadius: 0.05,
-                                        side: caseMaterial, frontFace: dockMaterial, backFace: caseMaterial))
-        assembly.addChildNode(Self.slab(Self.lidOutline(), back: Self.dockTop, front: Self.caseDepth / 2,
-                                        backRadius: 0, frontRadius: 0.085,
-                                        side: caseMaterial, frontFace: caseMaterial, backFace: nil))
+        shell.append(Self.slab(Self.caseOutline(), back: -Self.caseDepth / 2, front: Self.dockTop,
+                               backRadius: 0.13, frontRadius: 0.05,
+                               side: caseMaterial, frontFace: dockMaterial, backFace: caseMaterial))
+        shell.append(Self.slab(Self.lidOutline(), back: Self.dockTop, front: Self.caseDepth / 2,
+                               backRadius: 0, frontRadius: 0.085,
+                               side: caseMaterial, frontFace: caseMaterial, backFace: nil))
 
         // 盒面上的标志：圆环在盒面正中略偏下，一竖斜着往右上去，顶上一小横。比盒面浅一档、亮一点
         logoMaterial.roughness.contents = 0.42
         let logo = Self.logoNode(material: logoMaterial)
         logo.position = SCNVector3(-0.005, -0.103, Self.caseDepth / 2 + 0.004)
-        assembly.addChildNode(logo)
+        shell.append(logo)
+        shell.forEach { assembly.addChildNode($0) }
 
         // 录音豆：坐在低台上，比盒面高出一截
         bean.position = SCNVector3(Self.beanOffset.x, Self.beanOffset.y, Self.dockTop + Self.halfDepth - 0.07)
@@ -851,6 +854,23 @@ final class BeanScene {
             glow.transparency = 0.30 + 0.60 * CGFloat(0.5 - 0.5 * cos(phase * 2 * .pi))
         }
         model.runAction(.repeatForever(action), forKey: "led")
+    }
+
+    /// 给应用图标摆的样子：只有一颗录音豆（充电盒藏起来），真实的颜色，指示灯亮着，放在画面正中。
+    /// 挂带朝左平伸，和菜单栏图标、和别在衣襟上的样子一个朝向。`scale` 是放大多少
+    func stageForAppIcon(scale: CGFloat) {
+        apply(.ready, animated: false)
+        drift.removeAllActions()
+        drift.eulerAngles = SCNVector3Zero
+        model.removeAllActions()
+        model.scale = SCNVector3(scale, scale, scale)
+        shell.forEach { $0.isHidden = true }
+        assembly.position = SCNVector3Zero
+        // 机身加挂带是一个偏左的长条：往右挪一点，整体在画面里才居中
+        bean.position = SCNVector3((Self.strapTop - 1) / 2 - 0.06, 0, 0)
+        bean.eulerAngles = SCNVector3(0, 0, CGFloat.pi / 2)
+        pose.eulerAngles = SCNVector3(0.13, -0.17, 0)
+        cameraNode.position.y = 0
     }
 
     /// 开发用：转到某个角度，出图核对侧面和背面

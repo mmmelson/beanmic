@@ -224,8 +224,9 @@ scripts/test-driver.sh
 
 只装了 Command Line Tools 的机器上，裸的 `swift test` 找不到 Swift Testing，所以用 `scripts/test.sh`（它只是替你补上框架路径）。
 
-改界面时用得上的六个开发开关（都只在启动参数里给）：
+改界面时用得上的七个开发开关（都只在启动参数里给）：
 
+- `--render-app-icon 目录.iconset`：把应用图标的各种尺寸渲染进一个 `.iconset` 目录就退出。打包脚本每次构建都会调它，图标不是存在仓库里的图片：模型改了，图标跟着变。
 - `--render-icons 图片路径`：把菜单栏图标的各种状态在深浅两种菜单栏上各画一遍（1 倍和 2 倍，最左边放一个系统麦克风图标作对照），存成一张图就退出。
 - `--snap-icon 图片路径`：正常启动，6 秒后把菜单栏上自己的那个图标（只截它，不带菜单栏上别的东西）存成图片，核对真实菜单栏里的大小和颜色。
 - `--render-header 图片路径`：把菜单顶上那一块按几种状态、深浅两种菜单各画一遍，存成一张图就退出；旁边另存一张 `.closeup.png`，只有放大的模型（真实颜色、淡灰、侧面和背面，以及「连上的那一刻」里的四个瞬间）。不连蓝牙，不出现在菜单栏。
@@ -244,6 +245,7 @@ scripts/test-driver.sh
 - `Sources/BeanMic/VirtualMic.swift`、`DriverInstaller.swift`、`scripts/build-driver.sh` —— 虚拟麦克风驱动。
 - `Sources/BeanMic/main.swift` —— 菜单栏界面。
 - `Sources/BeanMic/BeanHeaderView.swift`、`BeanScene.swift` —— 菜单顶上立体的充电盒和录音豆：模型、灯光和各状态的动作（SceneKit）。
+- `Sources/BeanMic/AppIcon.swift` —— 应用图标：把那颗立体的录音豆（不带充电盒）渲染到一块浅色的圆角方块上。
 - `Sources/BeanMic/BarIcon.swift` —— 菜单栏上的录音豆图标（各种状态，单色模板图，自己画的）。
 - `Sources/BeanMic/MenuActionRow.swift` —— 菜单里点了不收起的那一行（「搜索录音豆」）：样子照着系统的菜单项画。
 
