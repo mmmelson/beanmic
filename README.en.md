@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg"><img alt="Download BeanMic" src="https://img.shields.io/badge/Download-BeanMic.dmg-111111?style=for-the-badge&logo=apple&logoColor=white"></a>
+</p>
+
+<p align="center">
   <a href="README.md">中文</a> ·
   <a href="docs/guide.zh-CN.md">Full guide (Chinese)</a>
 </p>
@@ -21,11 +25,16 @@ BeanMic is a menu bar app for the Anker soundcore Work (D3200), including the Ch
 - **A real system microphone.** A bundled audio driver (a modified BlackHole) shows up as an ordinary input device. No separate BlackHole install, no "(Virtual)" suffix, no hotkey emulation, no Accessibility permission. While the recorder is connected it becomes the system default input; the previous default is handed back when the recorder goes out of range.
 - **On demand.** The recorder starts capturing when an app opens the microphone and stops when the app closes it; the temporary recording this creates is deleted from the device afterwards.
 - **Your own recordings are never touched.** A recording started with the side button is never stopped or deleted by the Mac. A temporary capture is deleted only when the whole chain of evidence is intact (the Mac sent the start, the recorder was idle before, the recorder announced a new file, the link never dropped, no foreign record event occurred, the Mac sent the stop, and the file on the device matches the session's duration and timestamps). Anything ambiguous is kept.
+- **Why this recorder.** It is already a highly integrated device (capture, storage, battery and Bluetooth in one small body) and it sounds great. It happens to be a perfect lavalier mic, good enough to replace some of the clip-on microphones from DJI and Insta360. Once connected, even whispered speech is transcribed well by dictation tools.
 - **Quiet.** It only talks to the one recorder you confirmed in the menu (identified by serial number, checked before anything else is sent). It steps aside so the phone app can sync new recordings, and reconnects as soon as an app wants the microphone again. There is no main window.
 
 ## Install
 
-Requires macOS 14+ and the Command Line Tools (full Xcode is not needed).
+**[Download BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg)** (macOS 14+, Apple silicon and Intel).
+
+Open the disk image, drag BeanMic into Applications and open it from there. The app is not notarized by Apple, so the first launch is blocked once: dismiss the dialog (do not move it to the Trash), then click "Open Anyway" next to BeanMic in System Settings › Privacy & Security.
+
+To build from source instead (Command Line Tools only, no full Xcode):
 
 ```bash
 git clone https://github.com/mmmelson/beanmic.git

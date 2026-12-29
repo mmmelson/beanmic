@@ -4,8 +4,10 @@
 # 构建并安装 BeanMic.app（菜单栏应用，内带「录音豆麦克风」驱动）。
 # 只需要 Command Line Tools，不需要完整 Xcode。
 #
-#   scripts/build-app.sh            构建并安装到 ~/Applications/BeanMic.app
-#   scripts/build-app.sh --open     装好后顺手打开
+#   scripts/build-app.sh                 构建并安装到 ~/Applications/BeanMic.app
+#   scripts/build-app.sh --open          装好后顺手打开
+#   scripts/build-app.sh --universal     同时编 Apple 芯片和 Intel 两种架构
+#   scripts/build-app.sh --no-install    只组装签好的应用包（.build/app/BeanMic.app），不安装、不动正在运行的那份
 #
 # 可用的环境变量：
 #   BEANMIC_INSTALL_DIR     安装目录（默认 ~/Applications）
@@ -20,13 +22,30 @@ APP="$INSTALL_DIR/BeanMic.app"
 STAGE="$ROOT/.build/app"
 STAGED_APP="$STAGE/BeanMic.app"
 OPEN_AFTER=false
-[ "${1:-}" = "--open" ] && OPEN_AFTER=true
+UNIVERSAL=false
+INSTALL=true
+for arg in "$@"; do
+  case "$arg" in
+    --open) OPEN_AFTER=true ;;
+    --universal) UNIVERSAL=true ;;
+    --no-install) INSTALL=false ;;
+    *) echo "不认识的参数：$arg" >&2; exit 2 ;;
+  esac
+done
 
 cd "$ROOT"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
 echo "==> 编译 BeanMic（release）…"
 swift build -c release --quiet
+BINARY="$ROOT/.build/release/BeanMic"
+if $UNIVERSAL; then
+  echo "==> 再编一份 Intel 版，合成通用二进制…"
+  swift build -c release --quiet --triple x86_64-apple-macosx14.0 --scratch-path "$ROOT/.build/x86_64"
+  BINARY="$ROOT/.build/universal/BeanMic"
+  mkdir -p "$(dirname "$BINARY")"
+  lipo -create "$ROOT/.build/release/BeanMic" "$ROOT/.build/x86_64/release/BeanMic" -output "$BINARY"
+fi
 
 echo "==> 准备麦克风驱动…"
 "$ROOT/scripts/build-driver.sh" "$STAGE/driver" >/dev/null
@@ -45,7 +64,9 @@ fi
 echo "==> 组装应用包…"
 rm -rf "$STAGED_APP"
 mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources"
-cp "$ROOT/.build/release/BeanMic" "$STAGED_APP/Contents/MacOS/BeanMic"
+cp "$BINARY" "$STAGED_APP/Contents/MacOS/BeanMic"
+# 去掉调试符号：里面记着编译时源文件和中间文件的完整路径（带着构建机器的用户目录）
+strip -S "$STAGED_APP/Contents/MacOS/BeanMic"
 cp "$ICNS" "$STAGED_APP/Contents/Resources/BeanMic.icns"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$STAGED_APP/Contents/Resources/"
 cp -R "$STAGE/driver/BeanMicDriver.driver" "$STAGED_APP/Contents/Resources/BeanMicDriver.driver"
@@ -113,6 +134,11 @@ sign() {
 sign --force --sign "$SIGN_ID" "$STAGED_APP/Contents/Resources/BeanMicDriver.driver"
 sign --force --sign "$SIGN_ID" --identifier "$BUNDLE_ID" "$STAGED_APP"
 sign --verify --strict "$STAGED_APP"
+
+if ! $INSTALL; then
+  echo "==> 完成（没有安装）：$STAGED_APP"
+  exit 0
+fi
 
 echo "==> 安装到 $APP…"
 if pgrep -x BeanMic >/dev/null 2>&1; then

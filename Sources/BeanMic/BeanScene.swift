@@ -70,7 +70,7 @@ final class BeanScene {
     private var ghost: CGFloat = 1
     /// 只照录音豆机身的那道光：淡灰的时候关掉，上色的时候跟着亮起来
     private let sheen = SCNLight()
-    private static let sheenIntensity: CGFloat = 1500
+    nonisolated private static let sheenIntensity: CGFloat = 1500
 
     private static let restPitch: CGFloat = 0.11
     private static let restYaw: CGFloat = -0.20

@@ -73,6 +73,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let seconds = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Double.init) ?? 6
             controller.probe(seconds: min(max(seconds, 2), 60))
         }
+        if let index = CommandLine.arguments.firstIndex(of: "--snap-icon"),
+           let path = CommandLine.arguments.dropFirst(index + 1).first {
+            // 开发用：启动 6 秒后把菜单栏上自己的那个图标（只有它）存成图片，核对真实菜单栏里的大小和样子
+            let snap = Timer(timeInterval: 6, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let button = self?.statusItem.button,
+                          let rep = button.bitmapImageRepForCachingDisplay(in: button.bounds) else { return }
+                    button.cacheDisplay(in: button.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                    Log.write("开发：菜单栏图标 \(Int(button.bounds.width))×\(Int(button.bounds.height)) pt，"
+                        + "\(button.effectiveAppearance.name.rawValue)")
+                }
+            }
+            RunLoop.main.add(snap, forMode: .common)
+        }
         if let index = CommandLine.arguments.firstIndex(of: "--open-menu") {
             // 开发用：启动后自动展开菜单几秒钟再收起，方便截图核对界面（`--open-menu 9`：9 秒后再展开，等扫描结果出来）。
             // 用运行循环的定时器而不是主队列：菜单展开期间会原地转事件循环，在主队列任务里开会把主队列堵住
@@ -219,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: 状态 → 文案
 
     private struct Status {
-        var symbol: String
+        var icon: BarIcon
         var title: String
         var detail: String?
         /// 需要你动手处理：菜单栏图标旁边带一个提示
@@ -236,26 +251,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func currentStatus() -> Status {
         let c = controller
         if terminating {
-            return Status(symbol: "mic.slash", title: "正在退出…", detail: "先把这次收音收尾")
+            return Status(icon: .off, title: "正在退出…", detail: "先把这次收音收尾")
         }
         // 要紧的先说：Mac 开的收音没能结束、连接又不在（总开关关着、蓝牙关着也一样要说）
         if let since = c.danglingSince { return danglingStatus(since) }
         guard c.enabled else {
-            return Status(symbol: "mic.slash", title: "未启用", detail: nil)
+            return Status(icon: .off, title: "未启用", detail: nil)
         }
         // 录音豆上有一段没人管的录音，比「驱动还没装」重要
         if c.linkState == .connected, case .orphanRecording = c.activity { return activityStatus() }
         // 第一次用：先确认是哪一颗，再装驱动（安装驱动的那一项照样列在下面）
         if c.needsClaim, c.linkState == .searching || c.linkState == .connecting { return linkStatus() }
         if c.driverStatus == .notInstalled {
-            return Status(symbol: "mic.badge.plus", title: "还差一步",
+            return Status(icon: .setup, title: "还差一步",
                           detail: "装好麦克风，应用里就能选它")
         }
         if c.driverStatus == .notBundled, !VirtualMic.isLoaded {
-            return Status(symbol: "mic.slash", title: "缺少麦克风驱动", detail: "请用 scripts/build-app.sh 打包后运行")
+            return Status(icon: .off, title: "缺少麦克风驱动", detail: "请用 scripts/build-app.sh 打包后运行")
         }
         if c.checkingSideKey {
-            return Status(symbol: "mic", title: "正在检查侧键…", detail: "照弹出的提示做")
+            return Status(icon: .ready, title: "正在检查侧键…", detail: "照弹出的提示做")
         }
         return linkStatus()
     }
@@ -271,7 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             how = "靠近电脑，连回后才能结束"
         }
-        return Status(symbol: "exclamationmark.circle", title: c.enabled ? "连接断开了" : "录音豆可能还在收音",
+        return Status(icon: .alert, title: c.enabled ? "连接断开了" : "录音豆可能还在收音",
                       detail: "\(clock(since)) 开始的收音没结束，录音豆可能还在录。" + how, attention: "需处理")
     }
 
@@ -279,40 +294,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let c = controller
         switch c.linkState {
         case .off:
-            return Status(symbol: "mic.slash", title: "未启用", detail: nil)
+            return Status(icon: .off, title: "未启用", detail: nil)
         case let .bluetoothUnavailable(message):
-            return Status(symbol: "mic.slash", title: "蓝牙不可用", detail: shortBluetoothMessage(message))
+            return Status(icon: .off, title: "蓝牙不可用", detail: shortBluetoothMessage(message))
         case .searching, .connecting:
             if let since = c.danglingSince { return danglingStatus(since) }
             if c.linkState == .connecting {
-                return Status(symbol: "mic.slash", title: "正在连接…", detail: nil)
+                return Status(icon: .off, title: "正在连接…", detail: nil)
             }
             if c.needsClaim {
                 // 第一次用：要你确认是哪一颗（信号最强的不一定是你的）
                 switch c.claimCandidates.count {
                 case 0:
-                    return Status(symbol: "mic.slash", title: "正在搜索…", detail: "把录音豆放在电脑旁边")
+                    return Status(icon: .off, title: "正在搜索…", detail: "把录音豆放在电脑旁边")
                 case 1:
-                    return Status(symbol: "mic.badge.plus", title: "找到一颗录音豆", detail: "是你的吗？只需确认一次")
+                    return Status(icon: .setup, title: "找到一颗录音豆", detail: "是你的吗？只需确认一次")
                 default:
-                    return Status(symbol: "mic.badge.plus", title: "附近有 \(c.claimCandidates.count) 颗录音豆",
+                    return Status(icon: .setup, title: "附近有 \(c.claimCandidates.count) 颗录音豆",
                                   detail: "选你的那一颗，只需一次")
                 }
             }
             if c.cantFindBound, c.boundOnHold {
-                return Status(symbol: "mic.slash", title: "暂时不连这颗录音豆",
+                return Status(icon: .off, title: "暂时不连这颗录音豆",
                               detail: "序列号和认领时不一致。换过的话，请换一颗")
             }
             if c.cantFindBound {
                 // 找了几轮都落空：照实说现在是正在找，还是歇着等下一轮
                 return c.searchingNow
-                    ? Status(symbol: "mic.slash", title: "正在搜索…", detail: "可能不在旁边、没电，或正被手机连着")
-                    : Status(symbol: "mic.slash", title: "没找到录音豆", detail: "可能不在旁边、没电，或正被手机连着")
+                    ? Status(icon: .off, title: "正在搜索…", detail: "可能不在旁边、没电，或正被手机连着")
+                    : Status(icon: .off, title: "没找到录音豆", detail: "可能不在旁边、没电，或正被手机连着")
             }
-            return Status(symbol: "mic.slash", title: "正在搜索…", detail: nil)
+            return Status(icon: .off, title: "正在搜索…", detail: nil)
         case .yielded:
             let n = c.pendingUserFiles
-            return Status(symbol: "iphone", title: "已让给手机",
+            return Status(icon: .phone, title: "已让给手机",
                           detail: n > 0 ? "等飞书同步 \(n) 条录音" : "要用麦克风时自动连回")
         case .connected:
             return activityStatus()
@@ -327,34 +342,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .idle:
             if c.tooFar {
                 // 连是连着，但随时会断：这时让它收音，开了头就可能停不掉
-                return Status(symbol: "mic.slash", title: "离得太远",
+                return Status(icon: .off, title: "离得太远",
                               detail: "靠近电脑才能当麦克风")
             }
             // 电量画在顶上那一块里；连电量都不知道时，才用一句话顶上
-            return Status(symbol: c.notice == nil ? "mic" : "mic.badge.xmark", title: "已就绪",
+            return Status(icon: c.notice == nil ? .ready : .notice, title: "已就绪",
                           detail: c.battery == nil ? "有应用用麦克风时自动收音" : nil)
         case .starting:
-            return Status(symbol: "mic.fill", title: "正在开始收音…", detail: users.isEmpty ? nil : users)
+            return Status(icon: .live, title: "正在开始收音…", detail: users.isEmpty ? nil : users)
         case .streaming:
             let who = c.weakLink ? "信号弱，声音会断断续续" : (users.isEmpty ? nil : users)
             let detail = [who, time].compactMap { $0 }.joined(separator: " · ")
-            return Status(symbol: "mic.fill", title: "正在收音", detail: detail.isEmpty ? nil : detail)
+            return Status(icon: .live, title: "正在收音", detail: detail.isEmpty ? nil : detail)
         case let .cooling(until):
             let left = max(0, Int(until.timeIntervalSinceNow.rounded(.up)))
-            return Status(symbol: "mic.fill", title: "待命中", detail: left > 0 ? "\(left) 秒后停" : "即将停止")
+            return Status(icon: .live, title: "待命中", detail: left > 0 ? "\(left) 秒后停" : "即将停止")
         case .stopping:
-            return Status(symbol: "mic.fill", title: "正在结束收音…", detail: nil)
+            return Status(icon: .live, title: "正在结束收音…", detail: nil)
         case let .userRecording(listening):
             if c.recorderPaused {
-                return Status(symbol: "pause.circle", title: "录音暂停着", detail: "你的录音，Mac 不碰")
+                return Status(icon: .paused, title: "录音暂停着", detail: "你的录音，Mac 不碰")
             }
             let what = listening && c.weakLink ? "信号弱，声音会断断续续"
                 : listening && !users.isEmpty ? "同时给\(users)当麦克风" : "你的录音，Mac 不碰"
-            return Status(symbol: "record.circle", title: "正在录音（侧键）",
+            return Status(icon: .recording, title: "正在录音（侧键）",
                           detail: [what, time].compactMap { $0 }.joined(separator: " · "))
         case .orphanRecording:
             let what = c.unfinishedSince.map { "\(clock($0)) 开始的那次收音" } ?? "上一次收音"
-            return Status(symbol: "exclamationmark.circle",
+            return Status(icon: .alert,
                           title: c.recorderPaused ? "有一段没结束的录音" : "录音豆仍在录音",
                           detail: "\(what)没正常结束，请选择怎么处理", attention: "需处理")
         }
@@ -399,9 +414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh() {
         let status = currentStatus()
         if let button = statusItem?.button {
-            let image = NSImage(systemSymbolName: status.symbol, accessibilityDescription: "BeanMic：\(status.title)")
-            image?.isTemplate = true
-            button.image = image
+            button.image = status.icon.image(description: "BeanMic：\(status.title)")
             button.title = status.attention.map { " \($0)" } ?? ""
             button.toolTip = "录音豆：\(status.title)"
         }
@@ -1056,6 +1069,13 @@ MainActor.assumeIsolated {
         // 开发用：把菜单顶部那一块按几种状态、深浅两种菜单各画一遍，存成一张图就退出（不连蓝牙、不出现在菜单栏）
         _ = NSApplication.shared
         BeanHeaderView.renderSheet(to: URL(fileURLWithPath: path))
+        exit(0)
+    }
+    if let index = CommandLine.arguments.firstIndex(of: "--render-icons"),
+       let path = CommandLine.arguments.dropFirst(index + 1).first {
+        // 开发用：把菜单栏图标的各种状态在深浅两种菜单栏上各画一遍（1 倍和 2 倍），存成一张图就退出
+        _ = NSApplication.shared
+        BarIcon.renderSheet(to: URL(fileURLWithPath: path))
         exit(0)
     }
     yieldToRunningInstance()
