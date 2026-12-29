@@ -19,12 +19,17 @@ BeanMic menu bar edition (https://github.com/mmmelson/beanmic), 2026:
       added `abortConnect()` (ends a pending connection attempt at once), `scan(upTo:until:)` (stops
         scanning as soon as the wanted device is seen), `clearSightings()` / `sightings()` (what the
         assist scan saw while a connection was pending), and `refreshSignal()` / `signal()` with the
-        `didReadRSSI` callback (signal strength of the connected device);
+        `didReadRSSI` callback (signal strength of the connected device), and `resetHeard()` /
+        `heardCount()` (how many Bluetooth devices were heard advertising in the current round);
       changed, on macOS only: `didDiscover` merges the several advertisement packets of one device
         instead of letting a later packet overwrite what an earlier one identified, keeps the
         strongest RSSI seen in the current scan and ignores unreadable values; delegate callbacks first check that they belong to the current
         connection, data arriving on a connection that was already dropped is discarded, and a
-        connection that completes after nobody is waiting for it is cancelled.
+        connection that completes after nobody is waiting for it is cancelled;
+      changed, on all platforms: the error-free disconnect the system reports for a connection attempt
+        that was cancelled before it was established is no longer logged; while the system's
+        Bluetooth permission prompt has not been answered, the "Bluetooth unavailable" error says so
+        instead of reporting a bare state number.
     The rest of Sources/OpenBeanKit/ is unchanged from upstream BeanMic.
   - Sources/BeanMic/ was rewritten: on-demand capture driven by microphone use, recording-ownership
     rules (Ownership.swift), binding to one user-confirmed recorder (DeviceBinding.swift), adaptive
@@ -57,6 +62,9 @@ Disclaimer:
 This project is not affiliated with, endorsed by, or sponsored by Anker Innovations or Feishu/Lark.
 "soundcore", "Anker", and "BlackHole" are trademarks of their respective owners and are used here
 only to identify the hardware and virtual audio driver this software works with.
+The 3D model in the menu is built in code to depict the product, and for that reason draws the
+soundcore logo on the charging case as it appears on the real thing. The logo is a trademark of
+Anker Innovations; drawing it here does not imply any affiliation or endorsement.
 
 Product images:
   The images in docs/images/ are derived from product photos on soundcore.com and are copyright

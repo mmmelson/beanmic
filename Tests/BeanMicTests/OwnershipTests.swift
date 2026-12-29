@@ -160,14 +160,14 @@ struct MacSessionVerdictTests {
         #expect(isKept(m))
     }
 
-    @Test("你选择保留、做过重点标记、刚动过侧键都保留")
+    @Test("你选择保留、刚动过侧键都保留")
     func explicitKeeps() {
         var a = cleanSession()
         a.keptByUser = true
         #expect(isKept(a))
         var b = cleanSession()
-        b.keepOnly = "收音期间做了重点标记"
-        #expect(b.verdict() == .keep(reason: "收音期间做了重点标记"))
+        b.keepOnly = "刚有人动过侧键，这一段只停不删"
+        #expect(b.verdict() == .keep(reason: "刚有人动过侧键，这一段只停不删"))
     }
 
     @Test("连接断过就保留")

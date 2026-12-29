@@ -59,7 +59,7 @@
 
 ### 🍃 克制到只剩一个图标
 
-没有主窗口，没有设置页。只连你认领的那一颗；录音豆上有新录音时主动让出蓝牙，让手机同步；录音豆不在身边，麦克风自动收起，系统换回原来的麦克风。
+没有主窗口，没有设置页。点开菜单，顶上是会动的立体充电盒和录音豆：没连上是淡灰的，连上的那一刻变成真实的颜色，一眼看出它在找、连上了还是正在收音。只连你认领的那一颗；录音豆上有新录音时主动让出蓝牙，让手机同步；录音豆不在身边，麦克风自动收起，系统换回原来的麦克风。
 
 </td>
 </tr>
@@ -139,7 +139,7 @@ Mac 只在整条证据链都在时才删：开始前录音豆空着、是 Mac �
 <details>
 <summary><b>手机上的飞书还能同步录音吗？</b></summary>
 
-能。录音豆同一时间只和一台设备保持连接，所以录音豆上有新录音、Mac 这边又没人用麦克风时，BeanMic 会主动断开，让手机同步；有应用要用麦克风时再自动连回。录音豆上有新录音时，菜单里也会出现「让给手机同步」，可以手动点。
+能。录音豆同一时间只和一台设备保持连接，所以录音豆上有新录音、Mac 这边又没人用麦克风时，BeanMic 会主动断开，让手机同步；有应用要用麦克风时再自动连回。录音豆上有新录音时，菜单里也会出现「让手机同步」，可以手动点。
 
 </details>
 
@@ -177,4 +177,4 @@ BeanMic 起步于 [forrestchang/beanmic](https://github.com/forrestchang/beanmic
 
 应用按 [Apache License 2.0](LICENSE) 授权。内置的麦克风驱动是 BlackHole 的修改版，按 GPL-3.0 作为独立程序分发，见 [driver/NOTICE.md](driver/NOTICE.md)。
 
-本项目与安克创新、飞书没有关联，也没有得到它们的认可。页面上的产品图片来自 [soundcore 官网](https://www.soundcore.com/products/d3200-soundcore-work-ai-voice-recorder)，版权归 Anker Innovations 所有，只用来说明本软件适用的硬件，不在 Apache-2.0 授权范围内。
+本项目与安克创新、飞书没有关联，也没有得到它们的认可。菜单里的立体模型为了画得像实物，盒面上描了 soundcore 的标志，它是安克的商标。页面上的产品图片来自 [soundcore 官网](https://www.soundcore.com/products/d3200-soundcore-work-ai-voice-recorder)，版权归 Anker Innovations 所有，只用来说明本软件适用的硬件，不在 Apache-2.0 授权范围内。

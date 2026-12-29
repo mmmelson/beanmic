@@ -282,6 +282,14 @@ final class BeanController {
     var cantFindBound: Bool { !needsClaim && session == nil && linkState == .searching && connectFailures >= 3 }
     /// 上一轮扫描里看到的、不是认领那一颗的录音豆有几颗（Mac 不碰它们）
     private(set) var strangersNearby = 0
+    /// 这一轮寻找正在进行（直连加扫描，二十来秒）；false 是两轮之间歇着，或者根本没在找
+    private(set) var searchingNow = false { didSet { if oldValue != searchingNow { changed() } } }
+    /// 菜单里给不给「立即搜索」：正在找、而且已经落空过（或者还在等你认领）。头一轮正找着的时候不给，免得多一行
+    var canSearchNow: Bool {
+        enabled && session == nil && linkState == .searching && danglingSince == nil && (connectFailures >= 1 || needsClaim)
+    }
+    /// 手动搜索的那一轮，落空了也要写进日志（平时落空只记前三次和每二十次）
+    private var logNextMiss = false
     /// 认领的那一颗暂时不连：上次连上去，序列号和认领时记下的对不上
     private(set) var boundOnHold = false
     /// 刚认领时的确认（序列号尾号、电量）：显示半小时，认错了还来得及换
@@ -707,9 +715,12 @@ final class BeanController {
                     try await self.ble.waitPoweredOn()
                     let waited = Date().timeIntervalSince(asked)
                     if waited > 1 { Log.write(String(format: "系统蓝牙过了 %.1f 秒才就绪", waited)) }
+                    self.searchingNow = true
                     try await self.connectOnce()
+                    self.searchingNow = false
                     break
                 } catch {
+                    self.searchingNow = false
                     if Task.isCancelled { break }
                     self.connectFailed(error)
                     if self.linkState == .yielded { break } // 让出期间只探一次，不反复重试
@@ -741,7 +752,8 @@ final class BeanController {
         }
         connectFailures += 1
         if connectFailures == 3 { changed() } // 界面上开始提示「没找到你的那一颗」
-        if connectFailures <= 3 || connectFailures % 20 == 0 {
+        if connectFailures <= 3 || connectFailures % 20 == 0 || logNextMiss {
+            logNextMiss = false
             let steps = connectSteps.isEmpty ? "" : "（\(connectSteps.joined(separator: "，"))）"
             Log.write("没连上录音豆（第 \(connectFailures) 次）：\(error)\(steps)")
         }
@@ -793,6 +805,7 @@ final class BeanController {
         let probing = linkState == .yielded
         if !probing { linkState = .searching }
         connectSteps = []
+        ble.resetHeard()
         // 握手期间记下的录音事件只算这一次连接的：上一条连接迟到的事件不带进来
         early = EarlyEvents()
         func stillWanted() throws {
@@ -894,13 +907,15 @@ final class BeanController {
                 strangersNearby = others
                 connectSteps.append(cooling ? "你的那一颗暂时不连（上次连上去，序列号对不上）"
                     : others > 0 ? "扫描没看到你的那一颗（附近另有 \(others) 颗录音豆，不碰）" : "扫描没看到")
+                // 周围别的蓝牙设备听得到、唯独没有它：是它没在广播（多半正被手机连着）。一台都听不到：是这台 Mac 这边的事
+                connectSteps.append("这一轮听到 \(ble.heardCount()) 台蓝牙设备的广播")
                 throw LinkError.missing("录音豆")
             } else {
                 let candidates = DeviceChooser.candidates(sightings, rejected: rejected)
                 noteNearby(candidates)
                 claimCandidates = candidates
                 if candidates.isEmpty {
-                    connectSteps.append("扫描没看到录音豆")
+                    connectSteps.append("扫描没看到录音豆，这一轮听到 \(ble.heardCount()) 台蓝牙设备的广播")
                     throw LinkError.missing("录音豆")
                 }
                 throw AwaitingClaim()
@@ -969,7 +984,7 @@ final class BeanController {
                 Log.write("认准了这一颗录音豆：\(label)（序列号尾号 \(DeviceTag.tail(serial))），以后只连它")
                 // 刚在菜单里点选的：把认得出它的几样说给你，认错了还来得及换
                 let charge = first.info.micBattery.map { "，电量 \($0)%" } ?? ""
-                claimNote = "已认领「\(label)」：序列号尾号 \(DeviceTag.tail(serial))\(charge)。不是你的那颗的话，按住 ⌥ 打开菜单换一颗"
+                claimNote = "已认领「\(label)」：序列号尾号 \(DeviceTag.tail(serial))\(charge)。认错了？按住 ⌥ 换一颗"
                 claimNoteUntil = Date().addingTimeInterval(30 * 60)
             }
             // 留证：系统标识隔一阵就换，广播地址应当不变。两样都记个头尾，事后好对
@@ -1370,6 +1385,14 @@ final class BeanController {
         Log.write("重新连接：\(why)")
         ble.dropConnection()
         linkLost(reason: why)
+    }
+
+    /// 菜单里的「立即搜索」：不等下一轮，现在就找一遍，之后几轮也找得勤一些
+    func searchNow() {
+        guard canSearchNow else { return }
+        Log.write("手动搜索录音豆")
+        logNextMiss = true
+        reconnectNow()
     }
 
     func reconnectNow() {
@@ -1983,10 +2006,11 @@ final class BeanController {
             }
 
         case .mark:
-            // 双击顶部做了重点标记：你在意这一段。照常结束，但不删
-            if let m = mac, m.keepOnly == nil {
-                Log.write("收音期间有重点标记：这段临时收音结束后保留，不删除")
-                mac?.keepOnly = "收音期间做了重点标记"
+            // 双击顶部的重点标记。Mac 自己开的收音不因为它保留：这个标记很容易在拿起、放下录音豆时碰出来
+            // （实测 48 次听写里有 3 次，都不像有意做的，结果三段听写被留下、同步到了飞书）。
+            // 标记不改变「这一段是 Mac 开的」，所以照常按证据处理。想留下这一段：菜单里的「保留这次录音」，或者先按侧键
+            if mac != nil {
+                Log.write("收音期间有重点标记：不因此保留，这段临时收音照常处理")
             } else if case .orphanRecording = activity {
                 // 说不清归属的那一段上有人做了重点标记：有人在用它录东西
                 claimOrphanForUser("录音期间做了重点标记")

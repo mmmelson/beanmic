@@ -138,9 +138,9 @@ struct MacSession: Equatable {
     var stoppedByUs = false
     /// 结束后录音豆报告关闭的文件（`1A/0A`）
     var doneFileId: UInt32?
-    /// 这一段只停不删的原因（刚有人动过侧键、做过重点标记……）
+    /// 这一段只停不删的原因（刚有人动过侧键、新文件通知对不上……）
     var keepOnly: String?
-    /// 你在菜单里选了「保留这次收音的录音」
+    /// 你在菜单里选了「保留这次录音」
     var keptByUser = false
 
     var isClean: Bool { foreign.isEmpty }
@@ -423,7 +423,7 @@ extension Journal {
         for key in yieldUntil.keys { yieldUntil[key] = now.addingTimeInterval(Self.yieldWindow) }
     }
 
-    /// 手动「现在就连回来」：这些录音不再触发让出
+    /// 手动「立即连回」：这些录音不再触发让出
     mutating func stopYielding() {
         for key in yieldUntil.keys { yieldUntil[key] = .distantPast }
     }

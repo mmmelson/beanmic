@@ -129,7 +129,12 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
         case .unauthorized: return "没有蓝牙权限（系统设置 → 隐私与安全性 → 蓝牙，给运行这个命令的 App 打开）"
         case .poweredOff: return "蓝牙已关闭"
         case .unsupported: return "不支持"
-        default: return "状态 \(central.state.rawValue)"
+        default:
+            // 系统弹出的「要不要允许使用蓝牙」还没有回答时，状态一直是「未知」
+            if CBCentralManager.authorization == .notDetermined {
+                return "还没有蓝牙权限（系统正在询问，请在弹出的提示里点「允许」）"
+            }
+            return "状态 \(central.state.rawValue)"
         }
     }
 
@@ -157,6 +162,7 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
 
     public func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
                                advertisementData ad: [String: Any], rssi: NSNumber) {
+        heardIDs.insert(p.identifier)
         let services = (ad[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? [])
             + (ad[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? [])
             + Array((ad[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] ?? [:]).keys)
@@ -284,7 +290,8 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     }
 
     public func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        log("断开：\(error?.localizedDescription ?? "正常")")
+        // 没连成就被叫停的连接，系统事后补报的「正常断开」不记：找不到录音豆时每一轮都有一条，会把日志淹掉
+        if error != nil || established { log("断开：\(error?.localizedDescription ?? "正常")") }
         guard isCurrent(p) else { return }
         finishConnect(.failure(LinkError.disconnected))
         if p.identifier == peripheral?.identifier, established {
@@ -488,6 +495,7 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     //   · `didDiscover`：同一台设备的几种广播包合并着记；信号强度取这一轮里最强的一次，读不到的不覆盖读到过的。
     //   · 各个回调先核对是不是「现在这条连接」的（`isCurrent`）；已经放掉的连接上迟到的数据不收；
     //     没人在等的连接连上了就放掉。
+    //   · 没连成的连接事后补报的「正常断开」不写日志；`didDiscover` 顺带数一下听到了多少台设备。
     // 其余都是下面新增的方法。
 
     /// 叫停挂着的 connect，让它的调用方马上收到 `LinkError.disconnected`；没有在连就什么都不做。
@@ -525,6 +533,20 @@ public final class Link: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     /// 最近看到的设备：包括连接挂着时辅助扫描看到的（那期间没有别的办法知道周围有什么）
     public func sightings() -> [Discovered] {
         q.sync { Array(found.values) }
+    }
+
+    /// 从上次 `resetHeard()` 起，扫描里听到过广播的设备（任何蓝牙设备都算，不只是录音豆）
+    private var heardIDs = Set<UUID>()
+
+    /// 重新开始数「听到了多少台设备的广播」
+    public func resetHeard() {
+        q.sync { heardIDs = [] }
+    }
+
+    /// 从上次 `resetHeard()` 起听到多少台蓝牙设备的广播。
+    /// 用来分清「录音豆没在广播」（周围别的设备照样听得到）和「这台 Mac 这会儿什么都扫不到」
+    public func heardCount() -> Int {
+        q.sync { heardIDs.count }
     }
 
     private var lastSignal: (rssi: Int, at: Date)?
