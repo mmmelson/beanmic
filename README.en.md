@@ -28,13 +28,25 @@ BeanMic is a menu bar app for the Anker soundcore Work (D3200), including the Ch
 - **Why this recorder.** It is already a highly integrated device (capture, storage, battery and Bluetooth in one small body) and it sounds great. It happens to be a perfect lavalier mic, good enough to replace some of the clip-on microphones from DJI and Insta360. Once connected, even whispered speech is transcribed well by dictation tools.
 - **Quiet.** It only talks to the one recorder you confirmed in the menu (identified by serial number, checked before anything else is sent). It steps aside so the phone app can sync new recordings, and reconnects as soon as an app wants the microphone again. There is no main window.
 
-## Install
+## Getting started
 
-**[Download BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg)** (macOS 14+, Apple silicon and Intel).
+macOS 14 or later, Apple silicon or Intel. Pick any one of these.
 
-Open the disk image, drag BeanMic into Applications and open it from there. The app is not notarized by Apple, so the first launch is blocked once: dismiss the dialog (do not move it to the Trash), then click "Open Anyway" next to BeanMic in System Settings › Privacy & Security.
+### Download
 
-To build from source instead (Command Line Tools only, no full Xcode):
+[Download BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg), open it and drag BeanMic into Applications. The app is not notarized by Apple, so the first launch is blocked once: dismiss the dialog (do not move it to the Trash), then click "Open Anyway" next to BeanMic in System Settings › Privacy & Security.
+
+### Command line
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmmelson/beanmic/main/scripts/install.sh | bash
+```
+
+Downloads the latest release, checks its SHA-256, installs it into Applications and opens it. Files downloaded this way are not quarantined, so there is no "Open Anyway" step. Run it again to upgrade.
+
+### Build from source
+
+Command Line Tools only, no full Xcode.
 
 ```bash
 git clone https://github.com/mmmelson/beanmic.git
@@ -44,7 +56,9 @@ git clone https://github.com/mmmelson/beanmic.git
 cd beanmic && scripts/build-app.sh --open
 ```
 
-Then allow Bluetooth, pick your recorder in the menu (once), choose "安装「录音豆麦克风」…" (one admin prompt), and leave apps on "system default". Running the one-minute "侧键检查…" (side-button check) once is recommended. The interface is in Simplified Chinese; the [full guide](docs/guide.zh-CN.md) covers hardware-verified status, limitations and troubleshooting.
+### After installing
+
+Allow Bluetooth, pick your recorder in the menu (once), choose "安装「录音豆麦克风」…" (one admin prompt), and leave apps on "system default". Running the one-minute "侧键检查…" (side-button check) once is recommended. The interface is in Simplified Chinese; the [full guide](docs/guide.zh-CN.md) covers hardware-verified status, limitations and troubleshooting.
 
 ## Development
 

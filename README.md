@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="#三步用起来">三步用起来</a> ·
+  <a href="#开始使用">开始使用</a> ·
   <a href="#它怎么做到的">它怎么做到的</a> ·
   <a href="docs/guide.zh-CN.md">完整使用说明</a> ·
   <a href="README.en.md">English</a>
@@ -86,16 +86,23 @@
 
 <br clear="right">
 
-## 三步用起来
+## 开始使用
 
-**[⬇︎ 下载 BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg)**　macOS 14 及以上，Apple 芯片和 Intel 都能用。
+需要 macOS 14 及以上，Apple 芯片和 Intel 都能用。下面几种方式任选一种。
 
-1. **打开下载的磁盘映像，把 BeanMic 拖进「应用程序」**，再从「应用程序」里打开它。第一次打开时系统会提示无法验证这个应用（它没有经过苹果公证）：关掉提示，到「系统设置 › 隐私与安全性」里点 BeanMic 那一行的 **「仍要打开」**。只需要这一次。
-2. **允许蓝牙**，然后点菜单栏上的录音豆图标，在列表里**点你的那一颗录音豆**。只需要点这一次，之后附近别的录音豆它不连、不读、不碰。手机飞书正连着录音豆时 Mac 找不到它，先把手机飞书退出。
-3. 菜单里点 **「安装『录音豆麦克风』…」**，输入一次电脑密码；应用里的麦克风选 **「跟随系统」**（飞书会议和多数听写工具默认就是）。完事。
+### 下载安装包
 
-<details>
-<summary>想自己从源码构建？</summary>
+[下载 BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg)，打开后把 BeanMic 拖进「应用程序」。应用没有经过苹果公证，第一次打开会被系统拦一次：关掉提示，到「系统设置 › 隐私与安全性」里点 BeanMic 那一行的「仍要打开」。
+
+### 用命令行安装
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmmelson/beanmic/main/scripts/install.sh | bash
+```
+
+下载最新版、核对校验值、装进「应用程序」并打开。用命令行下载的不会被系统拦，不用点「仍要打开」；以后再运行一次就是升级。
+
+### 从源码构建
 
 需要 Command Line Tools（`xcode-select --install`），不需要完整的 Xcode。
 
@@ -107,11 +114,13 @@ git clone https://github.com/mmmelson/beanmic.git
 cd beanmic && scripts/build-app.sh --open
 ```
 
-脚本会编译应用、编译并打入麦克风驱动，安装到 `~/Applications/BeanMic.app` 并打开。自己构建的不用过「仍要打开」那一步。
+编译应用和麦克风驱动，装到 `~/Applications` 并打开。
 
-</details>
+### 装好以后
 
-建议再花一分钟做一次菜单里的 **「侧键检查…」**：它会带你实际按一次侧键，弄清你这颗录音豆的固件在 Mac 收音时按侧键会怎样。
+系统问蓝牙权限时点「允许」，然后点菜单栏上的录音豆图标，在列表里点你的那一颗录音豆（只需要点这一次，之后附近别的录音豆它不连、不读、不碰；手机飞书正连着录音豆时 Mac 找不到它，先把手机飞书退出）。再点「安装『录音豆麦克风』…」，输入一次电脑密码。应用里的麦克风选「跟随系统」，飞书会议和多数听写工具默认就是。
+
+有空再做一次菜单里的「侧键检查…」，约一分钟，弄清你这颗录音豆的固件在 Mac 收音时按侧键会怎样。
 
 ## 它怎么做到的
 

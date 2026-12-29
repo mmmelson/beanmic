@@ -2,8 +2,9 @@
 
 import AppKit
 
-/// 菜单栏上的图标：一颗录音豆的剪影。圆形的机身，顶上伸出一截挂带（像一枚别在衣服上的夹子），
-/// 正面上下两条收音孔。和系统图标一样是单色的模板图，深浅菜单栏自动反色。
+/// 菜单栏上的图标：一颗别在衣襟上的录音豆。圆形的机身，挂带是一条宽宽的扁带，从机身正中笔直地朝左伸出去
+/// （绕过衣襟别住）；机身正面两条收音孔和挂带垂直，挂带朝左时它们是竖着的。照着实物别在衬衫上的样子画。
+/// 和系统图标一样是单色的模板图，深浅菜单栏自动反色。
 ///
 /// 空心是连着待命，实心是 Mac 正在用它收音，带斜线是用不了；别的状态在右下角加一个小标记。
 enum BarIcon: Equatable {
@@ -27,7 +28,7 @@ enum BarIcon: Equatable {
     case alert
 
     /// 图标的大小（pt）：和菜单栏上的系统图标差不多高
-    static let size = NSSize(width: 21, height: 18)
+    static let size = NSSize(width: 22, height: 18)
 
     func image(description: String) -> NSImage {
         let kind = self
@@ -43,8 +44,8 @@ enum BarIcon: Equatable {
     // MARK: 画
 
     /// 机身的圆心和半径、描边粗细
-    private static let center = CGPoint(x: 12.2, y: 9.0)
-    private static let radius: CGFloat = 6.4
+    private static let center = CGPoint(x: 14.6, y: 9.0)
+    private static let radius: CGFloat = 6.6
     private static let line: CGFloat = 1.45
 
     private var badge: Badge? {
@@ -67,11 +68,13 @@ enum BarIcon: Equatable {
         g.setFillColor(.black)
         g.setStrokeColor(.black)
 
-        // 夹子：别在衣襟上时，挂带从机身背后绕过衣襟，从左边露出一截圆头的扁带。和机身之间留一道缝
-        let clip = CGRect(x: 0.4, y: c.y + 0.1, width: c.x - 0.4, height: 3.9)
-        g.addPath(CGPath(roundedRect: clip, cornerWidth: 1.85, cornerHeight: 1.85, transform: nil))
+        // 挂带：宽是机身直径的四成，中线穿过圆心，从机身背后笔直伸出来，端头是方的、只磨一点圆角。
+        // 和机身之间留一道缝，看得出它在机身后面
+        let band: CGFloat = 5.6
+        let strap = CGRect(x: 0.6, y: c.y - band / 2, width: c.x - 0.6, height: band)
+        g.addPath(CGPath(roundedRect: strap, cornerWidth: 1.1, cornerHeight: 1.1, transform: nil))
         g.fillPath()
-        Self.clear(g) { $0.fillEllipse(in: Self.circle(c, r + 0.9)) }
+        Self.clear(g) { $0.fillEllipse(in: Self.circle(c, r + 0.95)) }
 
         // 机身：空心是一圈描边，实心是整块
         let filled = self == .live
@@ -82,10 +85,11 @@ enum BarIcon: Equatable {
             g.strokeEllipse(in: Self.circle(c, r - Self.line / 2))
         }
 
-        // 上下两条收音孔：空心时画出来，实心时挖掉
-        let slots = [CGPoint(x: c.x, y: c.y + 3.0), CGPoint(x: c.x, y: c.y - 3.0)].map {
-            CGPath(roundedRect: CGRect(x: $0.x - 1.75, y: $0.y - 0.62, width: 3.5, height: 1.24),
-                   cornerWidth: 0.62, cornerHeight: 0.62, transform: nil)
+        // 两条收音孔，和挂带垂直（竖着），一左一右：空心时画出来，实心时挖掉
+        // 实物上收音孔贴着机身边缘（离圆心约四分之三个半径），离圆心太近会像电源插座
+        let slots = [CGPoint(x: c.x - 3.95, y: c.y), CGPoint(x: c.x + 3.95, y: c.y)].map {
+            CGPath(roundedRect: CGRect(x: $0.x - 0.56, y: $0.y - 1.45, width: 1.12, height: 2.9),
+                   cornerWidth: 0.56, cornerHeight: 0.56, transform: nil)
         }
         if filled {
             Self.clear(g) { g in slots.forEach { g.addPath($0) }; g.fillPath() }
@@ -96,7 +100,7 @@ enum BarIcon: Equatable {
 
         // 用不了：一道斜线，两边各让出一道缝
         if self == .off {
-            let a = CGPoint(x: 5.4, y: 16.8), b = CGPoint(x: 19.2, y: 1.2)
+            let a = CGPoint(x: 7.6, y: 16.9), b = CGPoint(x: 21.4, y: 1.1)
             Self.clear(g) { g in
                 g.setLineWidth(4.2)
                 g.setLineCap(.round)
@@ -112,7 +116,7 @@ enum BarIcon: Equatable {
 
     /// 右下角的小标记：先在机身上挖出一圈空白，再画一个实心小圆，里面的符号挖空
     private static func draw(_ badge: Badge, in g: CGContext) {
-        let p = CGPoint(x: 16.75, y: 3.85), r: CGFloat = 3.85
+        let p = CGPoint(x: 18.05, y: 3.85), r: CGFloat = 3.85
         g.setFillColor(.black)
         if badge == .phone {
             // 让给手机：标记本身就是一部竖着的手机

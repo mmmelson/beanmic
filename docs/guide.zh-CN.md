@@ -22,6 +22,12 @@ BeanMic 起步于 [forrestchang/beanmic](https://github.com/forrestchang/beanmic
 
 **直接下载：** [BeanMic.dmg](https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg)。打开磁盘映像，把 BeanMic 拖进「应用程序」，再从「应用程序」里打开。应用没有经过苹果公证，第一次打开会被系统拦下：关掉提示（不要点「移到废纸篓」），到「系统设置 › 隐私与安全性」里点 BeanMic 那一行的「仍要打开」，再确认一次。只需要这一次；以后更新到新版本时会再来一次。
 
+**用命令行安装：**下载最新版、核对校验值、装进「应用程序」并打开；用命令行下载的不会被系统拦，不用点「仍要打开」。以后再运行一次就是升级。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmmelson/beanmic/main/scripts/install.sh | bash
+```
+
 **从源码构建：** 需要 Command Line Tools（`xcode-select --install`），不需要完整的 Xcode。
 
 ```bash
@@ -46,7 +52,7 @@ cd beanmic && scripts/build-app.sh --open
 
 ## 菜单栏图标
 
-图标是一颗别在衣襟上的录音豆：圆形的机身，左边露出一截夹子，正面上下两条收音孔。
+图标是一颗别在衣襟上的录音豆：圆形的机身，挂带是一条宽扁带，从机身正中朝左伸出去；机身两侧各一条竖着的收音孔。
 
 | 图标 | 含义 |
 |---|---|
