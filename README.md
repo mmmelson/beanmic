@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <sub>为国行版的录音豆而做（和飞书合作的那一版）· 海外版 soundcore Work 没有验证过</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg"><img alt="下载 BeanMic" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-BeanMic.dmg-111111?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
@@ -28,7 +32,7 @@
 
 ---
 
-录音豆（soundcore Work，国行叫飞书 AI 录音豆）本来是一支录音笔：别在衣领上，按一下侧键开始录，录完由手机上的飞书同步、转写。它离你的嘴最近，收音比笔记本自带的麦克风干净得多——可惜 Mac 不认它。
+录音豆（国行叫安克 AI 录音豆，和飞书合作；海外版叫 soundcore Work）本来是一支录音笔：别在衣领上，按一下侧键开始录，录完由手机上的飞书同步、转写。它离你的嘴最近，收音比笔记本自带的麦克风干净得多——可惜 Mac 不认它。
 
 **BeanMic 让 Mac 认它。** 装好之后，系统里多了一只叫「录音豆麦克风」的设备。飞书会议、Zoom、Typeless 之类的听写工具、浏览器……任何能选麦克风的应用都能用。平时它只是菜单栏里的一颗小录音豆，你几乎感觉不到它在。
 
@@ -179,7 +183,9 @@ Mac 只在整条证据链都在时才删：开始前录音豆空着、是 Mac �
 <details>
 <summary><b>支持哪些录音豆和固件？</b></summary>
 
-在国行飞书版、固件 `04.92` 上实测过。部分固件（如飞书版 `05.00`）需要绑定密钥认证，做法见[完整说明](docs/guide.zh-CN.md#需要绑定密钥的固件)。蓝牙协议是社区逆向出来的，不是官方接口，固件一升级就可能失效，所以不建议升级录音豆的固件。
+BeanMic 是为国行版的录音豆做的：和飞书合作、用飞书同步的那一版，型号 D3200，在固件 `04.92` 上实测过。海外版叫 soundcore Work，型号相同，但配的是 soundcore App 和 soundcore 账号，不是飞书；BeanMic 没有在海外版上验证过，能不能用不知道。
+
+部分固件（如飞书版 `05.00`）需要绑定密钥认证，做法见[完整说明](docs/guide.zh-CN.md#需要绑定密钥的固件)。蓝牙协议是社区逆向出来的，不是官方接口，固件一升级就可能失效，所以不建议升级录音豆的固件。
 
 </details>
 

@@ -2,7 +2,9 @@
 
 [← 返回首页](../README.md) · [English](../README.en.md)
 
-**把安克 AI 录音豆（soundcore Work / D3200，含国行飞书版）变成 Mac 上一只普通的麦克风。** 飞书会议、听写工具、浏览器——任何应用都能在麦克风列表里选它；平时照常按侧键做线下录音，两边互不耽误。
+**把国行版的安克 AI 录音豆（和飞书合作的那一版，型号 D3200）变成 Mac 上一只普通的麦克风。** 飞书会议、听写工具、浏览器——任何应用都能在麦克风列表里选它；平时照常按侧键做线下录音，两边互不耽误。
+
+BeanMic 是为国行版做的，只在国行版上验证过。海外版叫 soundcore Work，型号相同，但配的是 soundcore App 和 soundcore 账号，不是飞书；BeanMic 没有在海外版上验证过，能不能用不知道。
 
 BeanMic 起步于 [forrestchang/beanmic](https://github.com/forrestchang/beanmic)（下文称「上游」）。蓝牙协议部分沿用上游的 OpenBeanKit（来自社区项目 [imraywang/openbean](https://github.com/imraywang/openbean)，是逆向得到的，不是官方接口），应用本身重写了：只有一个菜单栏图标，自带虚拟麦克风驱动，只连你认领的那一颗录音豆，并且围绕「不误删你按侧键录的录音」重新设计了录音归属逻辑。和上游的具体差别见[文末](#和上游的差别)。
 

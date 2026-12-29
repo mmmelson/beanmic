@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <sub>Built for the mainland-China edition (the one that syncs through Feishu) · the international soundcore Work is untested</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/mmmelson/beanmic/releases/latest/download/BeanMic.dmg"><img alt="Download BeanMic" src="https://img.shields.io/badge/Download-BeanMic.dmg-111111?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
@@ -20,7 +24,7 @@
 
 ---
 
-BeanMic is a menu bar app for the Anker soundcore Work (D3200), including the China-market Feishu "AI Recording Bean". It adds a microphone called "录音豆麦克风" to macOS, selectable in Feishu/Lark meetings, Zoom, dictation tools, browsers or any other app.
+BeanMic is a menu bar app built for the mainland-China edition of the Anker soundcore Work (D3200), sold there as 安克 AI 录音豆 ("AI Recording Bean") and synced through Feishu. It has only been tested on that edition (firmware 04.92). The international soundcore Work pairs with the soundcore app and a soundcore account instead of Feishu; BeanMic has not been tested on it and may not work. It adds a microphone called "录音豆麦克风" to macOS, selectable in Feishu/Lark meetings, Zoom, dictation tools, browsers or any other app.
 
 - **A real system microphone.** A bundled audio driver (a modified BlackHole) shows up as an ordinary input device. No separate BlackHole install, no "(Virtual)" suffix, no hotkey emulation, no Accessibility permission. While the recorder is connected it becomes the system default input; the previous default is handed back when the recorder goes out of range.
 - **On demand.** The recorder starts capturing when an app opens the microphone and stops when the app closes it; the temporary recording this creates is deleted from the device afterwards.
