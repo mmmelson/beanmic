@@ -16,7 +16,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUNDLE_ID="${BEANMIC_BUNDLE_ID:-io.github.mmmelson.BeanMic}"
-VERSION="2.0.2"
+VERSION="2.0.3"
 INSTALL_DIR="${BEANMIC_INSTALL_DIR:-$HOME/Applications}"
 APP="$INSTALL_DIR/BeanMic.app"
 STAGE="$ROOT/.build/app"
